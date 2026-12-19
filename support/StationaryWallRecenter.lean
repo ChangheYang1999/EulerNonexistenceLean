@@ -23,9 +23,8 @@ theorem accumulating_root_zero_and_derivative
     exact hR hx hxZ
   refine ⟨hZero,?_⟩
   by_contra hn
-  have hD := (hf.hasStrictFDerivAt one_ne_zero).hasStrictDerivAt
-  have hD' : HasStrictDerivAt f (deriv f a) a := by
-    simpa only [fderiv_apply_one_eq_deriv] using hD
+  have hD' : HasStrictDerivAt f (deriv f a) a :=
+    hf.hasStrictDerivAt (hf.differentiableAt one_ne_zero).hasDerivAt one_ne_zero
   let R := hD'.localInverse f (deriv f a) a hn
   have hInv : ∀ᶠ t in 𝓝 a, R (f t) = t := hD'.eventually_left_inverse hn
   obtain ⟨r,hr,hR⟩ := Metric.mem_nhds_iff.mp hInv
@@ -59,12 +58,9 @@ theorem stationary_half_interval_of_recentered_comparison
   let S : Plane → Plane := fun p => (e*p.1,a+e*p.2)
   have hS0 : S (0,0) = c := by simp [S,c]
   have hSA (p : Plane) : HasFDerivAt S A p := by
-    have h := A.hasFDerivAt (x := p)
-    have hQ : HasFDerivAt (fun _ : Plane => c) (0 : Flow.End) p :=
-      hasFDerivAt_const c p
     have hFun : S = fun p => c + A p := by funext q; simp [S,A,c,Prod.smul_def]
     rw [hFun]
-    simpa only [zero_add] using hQ.add h
+    exact A.hasFDerivAt.const_add c
   have hSC : ContDiff ℝ 2 S := by
     have hFun : S = fun p => c + A p := by funext q; simp [S,A,c,Prod.smul_def]
     rw [hFun]
@@ -88,7 +84,7 @@ theorem stationary_half_interval_of_recentered_comparison
   have hFD (t : ℝ) (ht : DifferentiableAt ℝ f (a+e*t)) :
       HasDerivAt g (deriv f (a+e*t)) t := by
     have hT : HasDerivAt (fun u : ℝ => a+e*u) e t := by
-      simpa only [mul_one] using (((hasDerivAt_id t).const_mul e).const_add a)
+      simpa only [mul_one, id_eq] using (((hasDerivAt_id' t).const_mul e).const_add a)
     have h1 := ((ht.hasDerivAt.comp t hT).const_mul e)
     apply h1.congr_deriv
     calc
@@ -155,8 +151,7 @@ theorem stationary_half_interval_of_recentered_comparison
   have hWall' : AnalyticAt ℝ (fun b => G (b,0)) 0 := by
     have heAn : AnalyticAt ℝ (fun b : ℝ => e*b) 0 := analyticAt_const.mul analyticAt_id
     have hWall₀ : AnalyticAt ℝ (fun b => Y (b,a)) (e*0) := by simpa only [mul_zero] using hWall
-    have h := hWall₀.comp heAn
-    simpa only [G,S,Function.comp_apply,mul_zero,add_zero] using h
+    exact (hWall₀.comp heAn).congr (Eventually.of_forall fun b => by simp [G, S])
   obtain ⟨r,hr,hR⟩ := stationary_interval_across_analytic_chart_wall hG hB' hDet' hT'
     hg0 hgD0 hgAcc hWall' hC' (hSideT.eventually hEq)
   exact ⟨r,hr,fun t ht => (mul_eq_zero.mp (hR t ht)).resolve_left he₀⟩

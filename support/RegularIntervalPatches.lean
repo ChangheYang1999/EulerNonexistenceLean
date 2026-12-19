@@ -65,7 +65,7 @@ theorem AmbientIntervalChart.subtype_chart {K : Set Plane} {x : K}
       exact ⟨⟨t,ht⟩,Subtype.ext ((hEq t ht).trans he)⟩
   have hOpen : IsOpen (range (fun t : J.coord => g t.1)) := by
     rw [hRange]
-    exact J.window_open.preimage continuous_subtype_val
+    exact J.window_open.preimage continuous_subtypeVal
   have hx : x ∈ range (fun t : J.coord => g t.1) := hRange.symm ▸ J.center_in_window
   obtain ⟨t,ht⟩ := hx
   exact ⟨g,hEq,⟨hEmbed,hOpen⟩,t.1,t.2,ht⟩

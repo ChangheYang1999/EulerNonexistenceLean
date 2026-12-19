@@ -78,7 +78,7 @@ theorem compact_contDiff_bounded_lipschitz {F : ℝ → ℝ} (hF : ContDiff ℝ 
   have hZero (x : ℝ) (hx : x ∉ K) : F =ᶠ[𝓝 x] (fun _ => 0) := by
     filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hx] with y hy
     exact Function.notMem_support.mp (fun h => hy (subset_closure h))
-  refine ⟨L,max 0 M, lipschitzWith_of_nnnorm_deriv_le (hF.differentiable one_ne_zero) ?_, ?_⟩
+  refine ⟨L,max 0 M, lipschitzWith_of_nnNorm_deriv_le (hF.differentiable one_ne_zero) ?_, ?_⟩
   · intro x
     change ‖deriv F x‖ ≤ (L : ℝ)
     by_cases hx : x ∈ K

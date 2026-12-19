@@ -120,8 +120,7 @@ theorem HalfDiskFlow.spatial_contDiff {ψ : Scalar} {L : ℝ} (F : HalfDiskFlow 
     have h0' : ∀ x, Φ' x 0 = x := fun x => by simp [Φ', F.at_zero]
     have hD' : ∀ x u, HasDerivAt (Φ' x) (g' (Φ' x u)) u := fun x u => by
       have h := (F.ode x (-u)).scomp u (hasDerivAt_id u).neg
-      convert h using 1
-      simp [g', Φ']
+      exact h.congr_deriv (by simp [g', Φ'])
     obtain ⟨P, hP, hEq⟩ :=
       actual_flow_path_contDiff htNeg le_rfl hg' hLip' h0' hD'
     let tI : Icc (0 : ℝ) (-t) := ⟨-t, htNeg, le_rfl⟩
@@ -147,7 +146,7 @@ private theorem exists_compact_c1_bump_agreeing {K : Set Plane} {B : Plane → P
   let L : ℝ≥0 := ⟨max l 0, le_max_right _ _⟩
   let M : ℝ≥0 := ⟨max m 0, le_max_right _ _⟩
   have hLip : LipschitzWith L g :=
-    lipschitzWith_of_nnnorm_fderiv_le (hg.differentiable one_ne_zero)
+    lipschitzWith_of_nnNorm_fderiv_le (hg.differentiable one_ne_zero)
       (fun p => NNReal.coe_le_coe.mp ((hl p).trans (le_max_left _ _)))
   refine ⟨g, L, M, hg, hLip, fun p => (hm p).trans (le_max_left _ _), fun p hp => ?_⟩
   have hBall : p ∈ Metric.closedBall (0 : Plane) χ.rIn := by
@@ -213,8 +212,7 @@ theorem exists_halfDisk_backward_flow {ψ : Scalar} {L : ℝ} (hL : 0 < L)
       have hDeriv (t : ℝ) : HasDerivAt φ (-(g (γ t)).1) t := by
         have h := ((hasFDerivAt_fst (𝕜 := ℝ) (p := γ t)).comp_hasDerivAt t
           ((hODE x (-t)).scomp t (hasDerivAt_id t).neg))
-        convert h using 1
-        simp [γ]
+        exact h.congr_deriv (by simp [γ])
       have hΨDeriv (t : ℝ) (ht : t ∈ Icc (0 : ℝ) τ) :
           HasDerivAt ψr (Real.exp ((K : ℝ) * t) * ((K : ℝ) * φ t - (g (γ t)).1)) t := by
         have hExp : HasDerivAt (fun s : ℝ => Real.exp ((K : ℝ) * s))
@@ -270,7 +268,7 @@ theorem exists_halfDisk_backward_flow {ψ : Scalar} {L : ℝ} (hL : 0 < L)
       have hrDeriv : HasDerivAt rfn (-fderiv ℝ diskRadiusSq y (g y)) τ := by
         have h := (diskRadiusSq_hasFDerivAt y).comp_hasDerivAt τ
           ((hODE x (-τ)).scomp τ (hasDerivAt_id τ).neg)
-        convert h using 1
+        refine h.congr_deriv ?_
         simp only [neg_smul, one_smul, y]
         rw [map_neg, (diskRadiusSq_hasFDerivAt (γ τ)).fderiv]
       have hNegDeriv : -(fderiv ℝ diskRadiusSq y) (g y) < 0 := by linarith
@@ -320,12 +318,11 @@ lemma HalfDiskFlow.angularMomentum_conserved {U Ψ : Scalar} {L : ℝ}
     have hCons := physical_momentum_transport_area hU.1 hΨ.1 hMem.1 hSwirl
     have hODE' : HasDerivAt γ (-physicalAreaDrift Ψ (γ t)) t := by
       have h := (F.ode z (-t)).scomp t (hasDerivAt_id t).neg
-      convert h using 1
+      refine h.congr_deriv ?_
       rw [F.agrees_on_interior hMem]
-      simp
+      simp [γ]
     have hComp := hQ.hasFDerivAt.comp_hasDerivAt t hODE'
-    convert hComp using 1
-    rw [map_neg, hCons, neg_zero]
+    exact hComp.congr_deriv (by rw [map_neg, hCons, neg_zero])
   have hCont : ContinuousOn (fun s => angularMomentumSq U (γ s)) (Icc 0 T) := by
     intro t ht
     have hMem : γ t ∈ areaHalfDiskInterior L := F.backward_mem z hz t ht.1
@@ -391,14 +388,14 @@ theorem lemma7_vorticity_on_critical_set {L : ℝ} (hL : 0 < L)
       have hMem : γ t ∈ areaHalfDiskInterior L := F.backward_mem x hx t ht.1
       have hODE' : HasDerivAt γ (-physicalAreaDrift Ψ (γ t)) t := by
         have h := (F.ode x (-t)).scomp t (hasDerivAt_id t).neg
-        convert h using 1
+        refine h.congr_deriv ?_
         rw [F.agrees_on_interior hMem]
-        simp
+        simp [γ]
       have hΩDiff : DifferentiableAt ℝ (area Ω) (γ t) :=
         (area_smooth hMem.1 (hΩ.1.contDiffAt.of_le (by decide))).differentiableAt (by simp)
       have hCompΩ : HasDerivAt (fun s => area Ω (γ s)) (-areaTransport Ψ (area Ω) (γ t)) t := by
         have h := hΩDiff.hasFDerivAt.comp_hasDerivAt t hODE'
-        convert h using 1
+        refine h.congr_deriv ?_
         rw [map_neg, AxisymmetricRadialLift.profile_fderiv_apply]
         simp only [areaTransport, physicalAreaDrift, drift₁, drift₂]
         ring
@@ -441,7 +438,8 @@ theorem lemma7_vorticity_on_critical_set {L : ℝ} (hL : 0 < L)
   have hLim : Tendsto (fun T : ℝ => M * Real.exp (-(3 / 2 : ℝ) * T)) atTop (𝓝 0) := by
     have h1 : Tendsto (fun T : ℝ => -(3 / 2 : ℝ) * T) atTop atBot :=
       (tendsto_const_mul_atBot_of_neg (by norm_num : -(3 / 2 : ℝ) < 0)).mpr tendsto_id
-    simpa only [mul_zero] using (tendsto_const_nhds (x := M)).mul (Real.tendsto_exp_atBot.comp h1)
+    simpa only [mul_zero, Function.comp_def] using
+      (tendsto_const_nhds (x := M)).mul (Real.tendsto_exp_atBot.comp h1)
   have hLeZero : |area Ω x| ≤ 0 :=
     ge_of_tendsto hLim (eventually_atTop.mpr ⟨0, fun T hT => hBound T hT⟩)
   exact abs_nonpos_iff.mp hLeZero
@@ -497,7 +495,7 @@ theorem lemma8_part_i_dense_regular_values {U : Scalar} {L : ℝ} (_hL : 0 < L)
   have hAE : ∀ᵐ c ∂volume.restrict (Ioi (0 : ℝ)), IsPositiveRegularValue U L c := by
     have hNotAE : ∀ᵐ c, c ∉ A ∪ C := by
       rw [ae_iff]
-      simpa only [Classical.not_not] using hNull
+      simpa only [Classical.not_not, Set.ofPred_mem_eq] using hNull
     have hNotRes : ∀ᵐ c ∂volume.restrict (Ioi (0 : ℝ)), c ∉ A ∪ C :=
       ae_restrict_of_ae hNotAE
     have hPosAE : ∀ᵐ c ∂volume.restrict (Ioi (0 : ℝ)), c ∈ Ioi (0 : ℝ) :=
@@ -528,7 +526,7 @@ theorem lemma8_part_i_dense_regular_values {U : Scalar} {L : ℝ} (_hL : 0 < L)
       (0 : ℝ≥0∞) < volume (Ioo a b)).trans_le (measure_mono hIooSub)
   have hExists : ((Metric.ball c₀ r ∩ Ioi (0 : ℝ)) \ (A ∪ C)).Nonempty := by
     by_contra! hEmp
-    have hSub : Metric.ball c₀ r ∩ Ioi (0 : ℝ) ⊆ A ∪ C := diff_eq_empty.mp hEmp
+    have hSub : Metric.ball c₀ r ∩ Ioi (0 : ℝ) ⊆ A ∪ C := Set.sdiff_eq_empty.mp hEmp
     have hZero : volume (Metric.ball c₀ r ∩ Ioi (0 : ℝ)) = 0 := measure_mono_null hSub hNull
     exact hVolPos.ne' hZero
   obtain ⟨c, ⟨hcBall, hcPos⟩, hcNot⟩ := hExists
@@ -543,7 +541,7 @@ lemma lemma8_density_interval {U : Scalar} {L : ℝ} (hL : 0 < L) (hU : SmoothAx
     ∃ c ∈ Ioo a b, IsPositiveRegularValue U L c := by
   have hDense := (lemma8_part_i_dense_regular_values (L := L) hL hU).2
   let U₀ : Set (Ioi (0 : ℝ)) := (Subtype.val : Ioi (0 : ℝ) → ℝ) ⁻¹' Ioo a b
-  have hU₀ : IsOpen U₀ := isOpen_Ioo.preimage continuous_subtype_val
+  have hU₀ : IsOpen U₀ := isOpen_Ioo.preimage continuous_subtypeVal
   let mid : ℝ := (a + b) / 2
   have hMidIoo : mid ∈ Ioo a b := ⟨by dsimp [mid]; linarith, by dsimp [mid]; linarith⟩
   have hMidPos : 0 < mid := ha.trans_lt hMidIoo.1
@@ -620,7 +618,7 @@ theorem lemma8_part_ii_regular_level_arc {L c : ℝ} (hL : 0 < L)
       drift₁ Ψ x * first q x + drift₂ Ψ x * second q x = 0 := by
     let G := fun y => drift₁ Ψ y * first q y + drift₂ Ψ y * second q y
     have hCl : x ∈ closure (areaHalfDiskInterior L) := off_axis_closure_disk_interior hx.1 (hPos x hx)
-    haveI : (𝓝[areaHalfDiskInterior L] x).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hCl
+    have : (𝓝[areaHalfDiskInterior L] x).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hCl
     have hxQ : ContDiffAt ℝ 2 q x := (hQ x (hPos x hx)).of_le (by decide)
     have hG : ContinuousAt G x :=
       (((hB x (hPos x hx)).fst.continuousAt.mul (first_smooth hxQ).continuousAt)).add
@@ -668,14 +666,13 @@ theorem lemma8_part_ii_regular_level_arc {L c : ℝ} (hL : 0 < L)
     have hD₁ : ∀ s ∈ Ico (0 : ℝ) u, HasDerivAt γ₁ (-F.field (γ₁ s)) s := by
       intro s _
       have h := (F.ode p₁ (-s)).scomp s (hasDerivAt_id s).neg
-      convert h using 1
-      simp [γ₁]
+      exact h.congr_deriv (by simp [γ₁])
     have hD₂ : ∀ s ∈ Ico (0 : ℝ) u, HasDerivAt γ₂ (-F.field (γ₂ s)) s := by
       intro s hs
       have hsNonpos : -s ≤ 0 := neg_nonpos.mpr hs.1
       have hMem : γ₂ s ∈ areaHalfDiskInterior L := arc.interior _ (hBranchMem (-s) hsNonpos)
       have h := (hΦDeriv (-s) hsNonpos).scomp s (hasDerivAt_id s).neg
-      convert h using 1
+      refine h.congr_deriv ?_
       rw [F.agrees_on_interior hMem]
       simp [γ₂]
     have hDist := dist_le_of_trajectories_ODE (a := 0) (b := u) (v := fun _ => -F.field)
@@ -688,7 +685,7 @@ theorem lemma8_part_ii_regular_level_arc {L c : ℝ} (hL : 0 < L)
         · exact (hD₂ s ⟨hs.1, hsLt⟩).continuousAt.continuousWithinAt)
       (fun s hs => (hD₂ s hs).hasDerivWithinAt)
       (δ := 0) (by simp [γ₂, F.at_zero, Φ, ht₁Eq]) u ⟨hu, le_rfl⟩
-    exact dist_le_zero.mp (by simpa only [zero_mul] using hDist)
+    exact dist_le_zero.mp (by simpa only [Function.comp_apply, γ₁, γ₂, zero_mul] using hDist)
   have hLimPhi : Tendsto Φ atBot (𝓝 (arc.curve 0)) :=
     regular_arc_branch_tends_to_foot arc hl hr t₁
   have hEv : F.flow p₁ =ᶠ[atBot] Φ := by
@@ -899,8 +896,10 @@ private lemma green_triangle_bound {D : Set Plane} (hDConv : Convex ℝ D)
       rw [hp1, hps1]
     have hACont : ∀ u ∈ Icc (0 : ℝ) 1, ContinuousOn (fun s => A s u) (Icc 0 1) := fun u hu => by
       have hpsCont : Continuous (fun s => ps s u) := continuous_const
-      have hfN_s : ContinuousOn (fun s => fN (p s u)) (Icc 0 1) :=
-        hfN_on_sq.comp (continuous_id.prodMk continuous_const).continuousOn (fun s hs => ⟨hs, hu⟩)
+      have hMap : ContinuousOn (fun s : ℝ => (s, u)) (Icc 0 1) :=
+        (continuous_id.prodMk continuous_const).continuousOn
+      have hfN_s : ContinuousOn (fun s : ℝ => fN (p s u)) (Icc 0 1) :=
+        ContinuousOn.comp (f := fun s : ℝ => (s, u)) hfN_on_sq hMap (fun s hs => ⟨hs, hu⟩)
       exact ((continuous_fst.comp_continuousOn hfN_s).mul (continuous_fst.comp hpsCont).continuousOn).add
         ((continuous_snd.comp_continuousOn hfN_s).mul (continuous_snd.comp hpsCont).continuousOn)
     rw [intervalIntegral.integral_congr fun s hs => hInner s (by simpa [uIcc_of_le zero_le_one] using hs)]
@@ -970,6 +969,14 @@ private lemma green_triangle_bound {D : Set Plane} (hDConv : Convex ℝ D)
       ∫ _ in (0 : ℝ)..1, (detV * curlBound) := by
     simpa only [Real.norm_eq_abs] using hOuter
   exact hOuterAbs.trans_eq (by rw [intervalIntegral.integral_const, sub_zero, one_smul])
+
+private lemma continuousOn_prod_subtype {α β γ : Type*} [TopologicalSpace α] [TopologicalSpace β]
+    [TopologicalSpace γ] {D B : Set α} {I : Set β} (hBD : B ⊆ D) {F : α → β → γ}
+    (hF : Continuous (fun p : (↥D) × β => F p.1.1 p.2)) :
+    ContinuousOn (fun q : α × β => F q.1 q.2) (B ×ˢ I) := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  exact hF.comp (((continuous_fst.comp continuous_subtypeVal).subtype_mk (fun q => hBD q.2.1)).prodMk
+    (continuous_snd.comp continuous_subtypeVal))
 
 set_option maxHeartbeats 800000 in
 /-- Lemma 9 (`lem:lyapunov`): There exists `H ∈ C¹(D)` on `D = areaHalfDiskInterior L` such that
@@ -1053,8 +1060,7 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
     refine actual_flow_path_contDiff (g := g') (Φ := Φ') hN0 le_rfl F.smooth.neg F.lipschitz.neg
       (fun x => by simp [Φ', F.at_zero]) (fun x u => ?_)
     have h := (F.ode x (-u)).scomp u (hasDerivAt_id u).neg
-    convert h using 1
-    simp [g', Φ']
+    exact h.congr_deriv (by simp [g', Φ'])
   have hFlowJointCont : ∀ N : ℕ, Continuous (fun p : Plane × Icc (0 : ℝ) (N : ℝ) => F.flow p.1 (-p.2.1)) := by
     intro N
     obtain ⟨P, hP, hPEq⟩ := hFlowPath N
@@ -1117,7 +1123,7 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
       (ae_of_all _ hPoint) hInt
     refine hEst.trans_eq ?_
     rw [intervalIntegral.integral_const, add_sub_cancel_left]
-    simp only [one_smul, ← Real.exp_nat_mul]
+    simp only [one_smul, ← Real.exp_natCast_mul]
     ring_nf
   have hGeomSummable : Summable (fun n : ℕ => M_c * (Real.exp (-(3 / 2 : ℝ))) ^ n) :=
     (summable_geometric_of_lt_one (Real.exp_pos _).le (Real.exp_lt_one_iff.mpr (by norm_num))).mul_left M_c
@@ -1188,7 +1194,7 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
           ((hcOnD.differentiableOn (by simp)).differentiableAt (hDOpen.mem_nhds hx))).symm
     have hDPCont : Continuous (fderiv ℝ P) := hP.continuous_fderiv one_ne_zero
     have hPClampCont : Continuous (fun p : (↥D) × ℝ => P p.1.1 (clamp p.2)) :=
-      continuous_eval.comp ((hP.continuous.comp continuous_subtype_val).prodMap hClampCont)
+      continuous_eval.comp ((hP.continuous.comp continuous_subtypeVal).prodMap hClampCont)
     have hPClampMem : ∀ p : (↥D) × ℝ, P p.1.1 (clamp p.2) ∈ D := fun p => by
       rw [hPEq p.1.1 (clamp p.2)]
       exact F.backward_mem p.1.1 p.1.2 (clamp p.2).1 (clamp p.2).2.1
@@ -1197,18 +1203,18 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
     have haCont : Continuous (fun p : (↥D) × ℝ => aTerm p.1.1 p.2) := by
       have hEv : Continuous (fun p : (↥D) × ℝ => (fderiv ℝ P p.1.1 (1, 0)) (clamp p.2)) :=
         continuous_eval.comp
-          (((hDPCont.comp continuous_subtype_val).clm_apply continuous_const).prodMap hClampCont)
+          (((hDPCont.comp continuous_subtypeVal).clm_apply continuous_const).prodMap hClampCont)
       exact (Real.continuous_exp.comp (continuous_const.mul continuous_snd)).mul (hFdcCont.clm_apply hEv)
     have hbCont : Continuous (fun p : (↥D) × ℝ => bTerm p.1.1 p.2) := by
       have hEv : Continuous (fun p : (↥D) × ℝ => (fderiv ℝ P p.1.1 (0, 1)) (clamp p.2)) :=
         continuous_eval.comp
-          (((hDPCont.comp continuous_subtype_val).clm_apply continuous_const).prodMap hClampCont)
+          (((hDPCont.comp continuous_subtypeVal).clm_apply continuous_const).prodMap hClampCont)
       exact (Real.continuous_exp.comp (continuous_const.mul continuous_snd)).mul (hFdcCont.clm_apply hEv)
     have hIntCont : Continuous (fun p : (↥D) × ℝ => dhIntegrand p.1.1 p.2) :=
       (haCont.smul continuous_const).add (hbCont.smul continuous_const)
     let dhN : Plane → (Plane →L[ℝ] ℝ) := fun x => ∫ t in (0 : ℝ)..(N : ℝ), dhIntegrand x t
     refine ⟨dhN, ?_, ?_⟩
-    · rw [continuousOn_iff_continuous_restrict]
+    · rw [continuousOn_iff_continuous_domRestrict]
       exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hIntCont (0 : ℝ) (N : ℝ)
     · intro x₀ hx₀
       obtain ⟨r, hrPos, hrSub⟩ := Metric.isOpen_iff.mp hDOpen x₀ hx₀
@@ -1219,13 +1225,8 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
       have hK_compact : IsCompact K_prod := (isCompact_closedBall x₀ (r / 2)).prod isCompact_Icc
       have hK_ne : K_prod.Nonempty :=
         ⟨(x₀, 0), Metric.mem_closedBall_self (half_pos hrPos).le, left_mem_Icc.mpr (Nat.cast_nonneg N)⟩
-      have hIntContK : ContinuousOn (fun q : Plane × ℝ => dhIntegrand q.1 q.2) K_prod := by
-        rw [continuousOn_iff_continuous_restrict]
-        let lift : ↥K_prod → (↥D) × ℝ := fun q => (⟨q.1.1, hBD q.2.1⟩, q.1.2)
-        have hLiftCont : Continuous lift :=
-          (continuous_fst.comp continuous_subtype_val).subtype_mk _ |>.prodMk
-            (continuous_snd.comp continuous_subtype_val)
-        exact hIntCont.comp hLiftCont
+      have hIntContK : ContinuousOn (fun q : Plane × ℝ => dhIntegrand q.1 q.2) K_prod :=
+        continuousOn_prod_subtype hBD hIntCont
       obtain ⟨pB, _, hpB⟩ := hK_compact.exists_isMaxOn hK_ne hIntContK.norm
       obtain ⟨M_int, hM_int⟩ : ∃ M_int : ℝ, ∀ q ∈ K_prod, ‖dhIntegrand q.1 q.2‖ ≤ M_int :=
         ⟨‖dhIntegrand pB.1 pB.2‖, fun q hq => hpB hq⟩
@@ -1273,10 +1274,10 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
           intro v
           have hDecomp : v = v.1 • ((1 : ℝ), (0 : ℝ)) + v.2 • ((0 : ℝ), (1 : ℝ)) := by
             ext <;> simp
-          simp only [dhIntegrand, aTerm, bTerm, ContinuousLinearMap.add_apply,
-            ContinuousLinearMap.smul_apply, ContinuousLinearMap.coe_fst',
-            ContinuousLinearMap.coe_snd', ContinuousLinearMap.comp_apply,
-            ContinuousMap.evalCLM_apply, smul_eq_mul]
+          simp only [dhIntegrand, aTerm, bTerm, FunLike.coe_add, FunLike.coe_smul,
+            Pi.add_apply, Pi.smul_apply,
+            ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
+            ContinuousLinearMap.comp_apply, ContinuousMap.evalCLM_apply, smul_eq_mul]
           rw [hClamp_eq t htIcc]
           symm
           calc
@@ -1290,7 +1291,7 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
                 rw [hPEq x ⟨t, htIcc⟩]
                 congr 2
                 conv_rhs => rw [hDecomp]
-                simp only [map_add, map_smul, ContinuousMap.coe_add, ContinuousMap.coe_smul,
+                simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul,
                   Pi.add_apply, Pi.smul_apply]
             _ = ((Real.exp (-(3 / 2 : ℝ) * t) •
                     (fderiv ℝ c (F.flow x (-t))).comp
@@ -1359,7 +1360,7 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
       have hR' : HasDerivAt (fun u => ∫ x in (0 : ℝ)..u, φ x) (φ ((N : ℝ) - 0)) ((N : ℝ) - 0) := by
         simpa using hR
       have hs : HasDerivAt (fun s : ℝ => (N : ℝ) - s) (-1 : ℝ) 0 := by
-        simpa using (hasDerivAt_const (0 : ℝ) (N : ℝ)).sub (hasDerivAt_id (0 : ℝ))
+        simpa using (hasDerivAt_id (0 : ℝ)).const_sub (N : ℝ)
       exact (hR'.comp 0 hs).congr_deriv (by simp)
     have hPhi2 : HasDerivAt (fun s => ∫ u in (0 : ℝ)..(-s), φ u) (-φ 0) 0 := by
       have hR := intervalIntegral.integral_hasDerivAt_right
@@ -1488,10 +1489,10 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
             all_goals
               dsimp only [dfN]
               simp only [ContinuousLinearMap.prodL_apply, ContinuousLinearMap.prod_apply,
-                ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply,
-                ContinuousLinearMap.smul_apply, Pi.add_apply,
-                Function.comp_apply, smul_eq_mul]
-              try ring
+                FunLike.coe_add, FunLike.coe_sub, FunLike.coe_smul,
+                Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
+                Function.comp_apply, smul_eq_mul, ← add_assoc]
+              rfl
       exact green_triangle_bound hDConv hdfNDiff hdfNCont (by positivity) hCurlBound hv₀ hv₁ hv₂
     have hSegLim : ∀ a ∈ D, ∀ b ∈ D,
         Tendsto (fun N : ℕ => segInt (fN N) a b) atTop (𝓝 (segInt f a b)) := by
@@ -1595,7 +1596,7 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
         have hEq : (fun N : ℕ => detV * (Real.exp (-(3 / 2 : ℝ) * (N : ℝ)) * M_c)) =
             fun N : ℕ => detV * ((Real.exp (-(3 / 2 : ℝ))) ^ N * M_c) := by
           funext N
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           ring_nf
         rw [hEq]
         simpa using ((hPow.mul_const M_c).const_mul detV)
@@ -1694,7 +1695,7 @@ theorem lemma9_lyapunov_function {Ψ : Scalar} {L : ℝ} (hL : 0 < L)
   refine ⟨H, hHC1, ?_, ?_⟩
   · intro x hx
     rw [(hHDeriv x hx).fderiv]
-    simp only [dH_map, f, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+    simp only [dH_map, f, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
     ring
   · intro x hx hGx
@@ -1738,7 +1739,7 @@ lemma stationaryArcAt_nonisolated {G : Plane → Plane} {p : Plane}
     rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
     simp only [y, add_sub_cancel_left, sub_self, abs_zero]
     exact max_lt (by rw [abs_of_pos (half_pos hδPos)]; exact half_lt_self hδPos) hδPos
-  have hyMem := hδSub hyDist
+  have hyMem := hδSub (Metric.mem_ball.mpr hyDist)
   let q : Plane := e.symm y
   have hqO : q ∈ O := hyMem.2.1
   have hqBall : dist p q < r := (Metric.mem_ball'.mp hyMem.2.2)
@@ -1746,7 +1747,6 @@ lemma stationaryArcAt_nonisolated {G : Plane → Plane} {p : Plane}
   have hqNe : q ≠ p := by
     intro hEq
     have := congrArg (fun z => (e z).1) hEq
-    dsimp only at this
     rw [heq] at this
     dsimp [y] at this
     linarith
@@ -1891,8 +1891,7 @@ theorem lemma10_backward_speed_bound {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
       let γ₂ : ℝ → Plane := fun s => E.flow.flow x (-s)
       have hD₁ : ∀ s ∈ Ico (0 : ℝ) u, HasDerivAt γ₁ (-F.field (γ₁ s)) s := fun s _ => by
         have h := (F.ode x (-s)).scomp s (hasDerivAt_id s).neg
-        convert h using 1
-        simp [γ₁]
+        exact h.congr_deriv (by simp [γ₁])
       have hD₂ : ∀ s ∈ Ico (0 : ℝ) u, HasDerivAt γ₂ (-F.field (γ₂ s)) s := fun s hs => by
         have hMemE : γ₂ s ∈ E.domain := E.flow.backward x hxE s hs.1
         have hMemD : γ₂ s ∈ D := E.domain_interior hMemE
@@ -1900,7 +1899,7 @@ theorem lemma10_backward_speed_bound {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
         have hG₂ : E.flow.field (γ₂ s) = G (γ₂ s) :=
           (E.flow_germ_strip (γ₂ s) (E.closure_strip (subset_closure hMemE))).eq_of_nhds
         have h := (E.flow.ode x (-s)).scomp s (hasDerivAt_id s).neg
-        convert h using 1
+        refine h.congr_deriv ?_
         rw [hG₁, hG₂]
         simp [γ₂]
       have hDist := dist_le_of_trajectories_ODE (a := 0) (b := u) (v := fun _ => -F.field)
@@ -1910,7 +1909,7 @@ theorem lemma10_backward_speed_bound {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
         (fun s _ => ((E.flow.ode x (-s)).scomp s (hasDerivAt_id s).neg).continuousAt.continuousWithinAt)
         (fun s hs => (hD₂ s hs).hasDerivWithinAt)
         (δ := 0) (by simp [F.at_zero, E.flow.at_zero]) u ⟨hu, le_rfl⟩
-      exact dist_le_zero.mp (by simpa only [zero_mul] using hDist)
+      exact dist_le_zero.mp (by simpa only [Function.comp_apply, γ₁, γ₂, zero_mul] using hDist)
     rw [hEqFlow]
     exact E.flow.backward x hxE u hu
   -- Backward convergence to `p_x = arc.curve 0 ∈ nonisolatedSet Ψ L ∩ closure E.domain ⊆ D`
@@ -1940,8 +1939,7 @@ theorem lemma10_backward_speed_bound {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
       rw [F.agrees_on_interior hsD] at h
       exact h
     have hComp := hHD.hasFDerivAt.comp_hasDerivAt s hFlowDeriv
-    convert hComp using 1
-    exact (hLyap (F.flow x s) hsD).symm
+    exact hComp.congr_deriv (hLyap (F.flow x s) hsD)
   have hSqOrbitDeriv : ∀ s ≤ (0 : ℝ),
       ∃ d_sq : ℝ, HasDerivAt (fun r => sqNorm (G (F.flow x r))) d_sq s ∧
         |d_sq| ≤ 2 * L_G * sqNorm (G (F.flow x s)) := by
@@ -1964,7 +1962,7 @@ theorem lemma10_backward_speed_bound {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
     let d_sq : ℝ := 2 * (G y).1 ^ (2 - 1) * (fderiv ℝ G y (G y)).1 +
       2 * (G y).2 ^ (2 - 1) * (fderiv ℝ G y (G y)).2
     refine ⟨d_sq, ?_, ?_⟩
-    · convert h1.add h2 using 1
+    · exact (h1.add h2).congr_deriv (by dsimp [d_sq])
     · have hdEq : d_sq = 2 * ((G y).1 * (fderiv ℝ G y (G y)).1 + (G y).2 * (fderiv ℝ G y (G y)).2) := by
         dsimp [d_sq]
         ring
@@ -2046,9 +2044,7 @@ theorem lemma10_backward_speed_bound {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
       have hGOrbit := hGD.hasFDerivAt.comp_hasDerivAt s hFlowDeriv
       have h1 := (hasFDerivAt_fst.comp_hasDerivAt s hGOrbit).pow 2
       have h2 := (hasFDerivAt_snd.comp_hasDerivAt s hGOrbit).pow 2
-      convert h1.add h2 using 1
-      dsimp [d_sq_fn]
-      ring
+      exact (h1.add h2).congr_deriv (by dsimp [d_sq_fn]; ring)
     have hdCont : ContinuousOn d_sq_fn (Icc (-T) t) := by
       intro s hs
       have hsNonpos : s ≤ 0 := hs.2.trans ht

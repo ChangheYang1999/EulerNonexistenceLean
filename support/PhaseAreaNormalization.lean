@@ -105,7 +105,7 @@ theorem local_area_normalized_chart {b₀ left right σ : ℝ} (hσ : 0 < σ)
   have hAderiv : HasFDerivAt X (A : Plane →L[ℝ] Plane) p := by
     rw [hA]
     exact hX.differentiableAt_one.hasFDerivAt
-  have hStrict := hX.hasStrictFDerivAt' hAderiv (by norm_num)
+  have hStrict := hX.hasStrictFDerivAt hAderiv (by norm_num)
   let e := hStrict.toOpenPartialHomeomorph X
   have hinv : e.symm (X p) = p := hStrict.localInverse_apply_image
   refine ⟨e,rfl,hStrict.mem_toOpenPartialHomeomorph_source,hinv,?_⟩

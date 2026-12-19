@@ -483,9 +483,7 @@ theorem appendixB1_elliptic_system {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCap U 
           convert h1.prodMk (hasDerivAt_const θ q.2) using 1
           ext <;> simp [Prod.smul_def]
         have hC := hy_d.hasFDerivAt.comp_hasDerivAt θ hLin
-        convert hC using 1
-        rw [map_smul, smul_eq_mul]
-        rfl
+        exact hC.congr_deriv (by rw [map_smul, smul_eq_mul]; rfl)
       have hCont : ContinuousOn (fun θ => q.1 * dilationOp θ (first y) q) (uIcc 0 1) := by
         rw [uIcc_of_le zero_le_one]
         intro θ hθ
@@ -613,9 +611,7 @@ theorem appendixB1_elliptic_system {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCap U 
         have hLHS_d : HasDerivAt lhs_fn
             ((3 / 2 : ℝ) * ω_line τ + (3 / 2 : ℝ) * τ *
               fderiv ℝ (area Ω) (X (τ, p.2)) (fderiv ℝ X (τ, p.2) (1, 0))) τ := by
-          have h1 := ((hasDerivAt_id τ).const_mul (3 / 2 : ℝ)).mul hω_d
-          convert h1 using 1
-          simp [id_eq]
+          exact (((hasDerivAt_id τ).const_mul (3 / 2 : ℝ)).mul hω_d).congr_deriv (by simp only [id_eq]; ring)
         have hp_S : p.2 ∈ cc.chart.geom.S ∩ cc.chart.I_star :=
           ⟨(hSub_S ⟨by linarith, by linarith⟩).1, cc.hI_sub hpI⟩
         have hτ_b : τ ∈ Ioo (-cc.chart.b_star) cc.chart.b_star :=
@@ -869,10 +865,9 @@ private lemma posDet_change_of_variables_bounds {X : Plane → Plane} {l r a b :
       HasFDerivWithinAt X (fderiv ℝ X p) (Icc l r) p :=
     ((posDet_contDiffAt h hp).differentiableAt (by norm_num)).hasFDerivAt.hasFDerivWithinAt
   have hEq : (∫ q in Icc a b, g q) = ∫ p in Icc l r, |(fderiv ℝ X p).det| • g (X p) := by
-    change (∫ q in Icc a b, g q) = _
     calc
       _ = ∫ q in X '' Icc l r, g q :=
-        setIntegral_eq_of_subset_of_forall_diff_eq_zero measurableSet_Icc hbox
+        setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Icc hbox
           (fun q hq => hzero q hq.2)
       _ = ∫ p in Icc l r, |(fderiv ℝ X p).det| • g (X p) :=
         integral_image_eq_integral_abs_det_fderiv_smul volume measurableSet_Icc hderiv h.injective_on g
@@ -891,8 +886,7 @@ private lemma posDet_change_of_variables_bounds {X : Plane → Plane} {l r a b :
       refine ⟨max jMax 0, fun p hp => ?_⟩
       rw [hj_abs p hp]; exact (h.det_bounds p hp).2.trans (le_max_left _ _)
     refine (hg_int.const_mul (max jMax 0)).mono' ?_ ?_
-    · refine AEStronglyMeasurable.smul ?_ hg_int.aestronglyMeasurable
-      exact (hDet_cont.abs.aestronglyMeasurable measurableSet_Icc)
+    · exact (hDet_cont.abs.aestronglyMeasurable measurableSet_Icc).mul hg_int.aestronglyMeasurable
     · filter_upwards [ae_restrict_mem measurableSet_Icc] with p hp
       rw [smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_abs, abs_of_nonneg (hg_nonneg _), hj_abs p hp]
       exact mul_le_mul_of_nonneg_right ((h.det_bounds p hp).2.trans (le_max_left _ _)) (hg_nonneg _)
@@ -922,19 +916,19 @@ lemma exists_physical_zero_extension_posDet {X : Plane → Plane} {l r : Plane} 
     (posDet_contDiffAt chart hp).of_le (by norm_num)
   have hFcomp (p : Plane) (hp : p ∈ Icc l r) : F (X p) = f p := by
     let h : X p ∈ X '' Icc l r := ⟨p, hp, rfl⟩
-    rw [show F (X p) = f h.choose from dif_pos h]
+    rw [show F (X p) = f h.choose from dite_eq_left h]
     congr 1
     exact chart.injective_on h.choose_spec.1 hp h.choose_spec.2
   have hFzero (q : Plane) (hq : q ∉ X '' K) : F q = 0 := by
     by_cases h : q ∈ X '' Icc l r
-    · rw [show F q = f h.choose from dif_pos h]
+    · rw [show F q = f h.choose from dite_eq_left h]
       by_contra hn
       exact hq ⟨h.choose, hsupport hn, h.choose_spec.2⟩
-    · exact dif_neg h
+    · exact dite_eq_right h
   have hKY : IsClosed (X '' K) :=
     (hK.image_of_continuousOn
       (fun p hp => (hAt p (interior_subset (hKin hp))).continuousAt.continuousWithinAt)).isClosed
-  refine ⟨F, contDiff_iff_contDiffAt.mpr ?_, fun q hq => dif_neg hq, ?_⟩
+  refine ⟨F, contDiff_iff_contDiffAt.mpr ?_, fun q hq => dite_eq_right hq, ?_⟩
   · intro q
     by_cases hq : q ∈ X '' K
     · obtain ⟨p, hp, rfl⟩ := hq
@@ -1262,7 +1256,7 @@ private lemma jet_H2_integrable {u v : Scalar} {l r : Plane}
     (hu : ∀ p ∈ Icc l r, ContDiffAt ℝ 2 u p) (hv : ∀ p ∈ Icc l r, ContDiffAt ℝ 2 v p) :
     IntegrableOn (H2Squares u v) (Icc l r) := by
   unfold IntegrableOn H2Squares
-  apply integrable_finset_sum; intro J _
+  apply integrable_finsetSum; intro J _
   apply ContinuousOn.integrableOn_compact isCompact_Icc; intro p hp
   have hc {f : Scalar} (hf : ContDiffAt ℝ 2 f p) : ContinuousAt (jet J f) p := by
     have hD {n : ℕ} (i : Bool) {g : Scalar} (hg : ContDiffAt ℝ ((n : WithTop ℕ∞) + 1) g p) :
@@ -1353,49 +1347,51 @@ private lemma interior_H3_squared_C3_posDet {X : Plane → Plane} {l r a b l' r'
       apply ContinuousOn.integrableOn_compact isCompact_Icc; intro p hp
       exact (posDet_gradient_continuousAt ((hχ p hp).mul (hU p hp))
         ((hχ p hp).mul (hV p hp))).continuousWithinAt
+    have hRHSBulk : IntegrableOn (fun p => 8 * H2Squares (chartDivergence X u v) (chartCurl X u v) p +
+        192 * C ^ 2 * H2Squares u v p) (Icc l r) :=
+      (hIL.const_mul 8).add (hIW.const_mul (192 * C ^ 2))
     have hbulk : (∫ p in Icc l r, χ p ^ 2 * chartOperatorSquares X U V p) ≤
         8 * UL + 192 * C ^ 2 * UW := by
-      have hM := integral_mono_ae hBulkInt ((hIL.const_mul 8).add (hIW.const_mul (192 * C ^ 2)))
-        ((ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p hp => by
-          change χ p ^ 2 * chartOperatorSquares X U V p ≤
-            8 * H2Squares (chartDivergence X u v) (chartCurl X u v) p + 192 * C ^ 2 * H2Squares u v p
-          have hn : 0 ≤ chartOperatorSquares X U V p := by unfold chartOperatorSquares; positivity
-          have hmul := mul_le_mul_of_nonneg_right (hχsq p hp) hn
-          exact (by simpa only [one_mul] using hmul : _ ≤ chartOperatorSquares X U V p).trans
-            (jet_operator_square_bound J (hX₃ p hp) (hu p hp) (hv p hp) (hC₁ p hp) (hC₂ p hp))))
-      change (∫ p in Icc l r, χ p ^ 2 * chartOperatorSquares X U V p) ≤
-        (∫ p in Icc l r, 8 * H2Squares (chartDivergence X u v) (chartCurl X u v) p +
-          192 * C ^ 2 * H2Squares u v p) at hM
+      have hM : (∫ p in Icc l r, χ p ^ 2 * chartOperatorSquares X U V p) ≤
+          ∫ p in Icc l r, 8 * H2Squares (chartDivergence X u v) (chartCurl X u v) p +
+            192 * C ^ 2 * H2Squares u v p :=
+        integral_mono_ae hBulkInt hRHSBulk
+          ((ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p hp => by
+            have hn : 0 ≤ chartOperatorSquares X U V p := by unfold chartOperatorSquares; positivity
+            have hmul := mul_le_mul_of_nonneg_right (hχsq p hp) hn
+            exact (by simpa only [one_mul] using hmul : _ ≤ chartOperatorSquares X U V p).trans
+              (jet_operator_square_bound J (hX₃ p hp) (hu p hp) (hv p hp) (hC₁ p hp) (hC₂ p hp))))
       rw [integral_add (hIL.const_mul 8) (hIW.const_mul (192 * C ^ 2)),
         integral_const_mul, integral_const_mul] at hM
       exact hM
+    have hRHSErr : IntegrableOn (fun p => (E * G ^ 2) * H2Squares u v p) (Icc l r) :=
+      hIW.const_mul (E * G ^ 2)
     have herr : (∫ p in Icc l r, cutoffErrorSquares X χ U V p) ≤ (E * G ^ 2) * UW := by
-      have hM := integral_mono_ae hErrInt (hIW.const_mul (E * G ^ 2))
-        ((ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p hp => by
-          have hs := hbox (mem_image_of_mem X hp)
-          have hsAbs : |(X p).1| ≤ b.1 := by
-            rw [abs_of_pos (hm.trans_le (hma.trans hs.1.1))]
-            exact hs.2.1
-          calc
-            _ ≤ E * (first χ p ^ 2 + second χ p ^ 2) * pairSquares U V p :=
-              cutoff_error_derivative_bound (hK p hp) hsAbs
-            _ ≤ (E * G ^ 2) * pairSquares U V p :=
-              mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hG p hp) hE)
-                (by unfold pairSquares; positivity)
-            _ ≤ _ := mul_le_mul_of_nonneg_left (hMass_le J p) (by positivity)))
-      change (∫ p in Icc l r, cutoffErrorSquares X χ U V p) ≤
-        (∫ p in Icc l r, (E * G ^ 2) * H2Squares u v p) at hM
+      have hM : (∫ p in Icc l r, cutoffErrorSquares X χ U V p) ≤
+          ∫ p in Icc l r, (E * G ^ 2) * H2Squares u v p :=
+        integral_mono_ae hErrInt hRHSErr
+          ((ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p hp => by
+            have hs := hbox (mem_image_of_mem X hp)
+            have hsAbs : |(X p).1| ≤ b.1 := by
+              rw [abs_of_pos (hm.trans_le (hma.trans hs.1.1))]
+              exact hs.2.1
+            calc
+              _ ≤ E * (first χ p ^ 2 + second χ p ^ 2) * pairSquares U V p :=
+                cutoff_error_derivative_bound (hK p hp) hsAbs
+              _ ≤ (E * G ^ 2) * pairSquares U V p :=
+                mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hG p hp) hE)
+                  (by unfold pairSquares; positivity)
+              _ ≤ _ := mul_le_mul_of_nonneg_left (hMass_le J p) (by positivity)))
       rwa [integral_const_mul] at hM
-    have hlow : (∫ p in Icc l r, (χ p * U p) ^ 2) ≤ UW :=
-      integral_mono_ae hLowInt hIW
-        ((ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p hp => by
-          have hmul := mul_le_mul_of_nonneg_right (hχsq p hp) (sq_nonneg (U p))
-          have hmass := hMass_le J p
-          change pairSquares U V p ≤ H2Squares u v p at hmass
-          unfold pairSquares at hmass
-          change (χ p * U p) ^ 2 ≤ H2Squares u v p
-          rw [mul_pow]
-          linarith only [hmul, hmass, sq_nonneg (V p)]))
+    have hlow : (∫ p in Icc l r, (χ p * U p) ^ 2) ≤ UW := by
+      change (∫ p in Icc l r, (χ p * U p) ^ 2) ≤ ∫ p in Icc l r, H2Squares u v p
+      refine integral_mono_ae hLowInt hIW
+        ((ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p hp => ?_))
+      have hmul := mul_le_mul_of_nonneg_right (hχsq p hp) (sq_nonneg (U p))
+      have hmass : U p ^ 2 + V p ^ 2 ≤ H2Squares u v p := hMass_le J p
+      dsimp only
+      rw [mul_pow]
+      linarith only [hmul, hmass, sq_nonneg (V p)]
     have hgradEq : (∫ p in Icc l' r', gradientSquares U V p) =
         ∫ p in Icc l' r', gradientSquares (fun x => χ x * U x) (fun x => χ x * V x) p := by
       apply setIntegral_congr_fun measurableSet_Icc; intro p hp
@@ -1420,14 +1416,14 @@ private lemma interior_H3_squared_C3_posDet {X : Plane → Plane} {l r a b l' r'
     calc
       _ ≤ ∑ _J : JetIndex, RHS := Finset.sum_le_sum fun J _ => perJet J
       _ = _ := by simp [JetIndex]
-  rw [← Finset.mul_sum, ← integral_finset_sum Finset.univ (fun J _ => hGrad J)] at hSum
+  rw [← Finset.mul_sum, ← integral_finsetSum Finset.univ (fun J _ => hGrad J)] at hSum
   have hMassL := setIntegral_mono_set hMass
     (Eventually.of_forall (fun p => by unfold pairSquares; positivity)) (Eventually.of_forall hsub)
   have hMassH2 := integral_mono_ae hMass hIW
     ((ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p _ => hMass_le none p))
   have hMassC := mul_le_mul_of_nonneg_left (hMassL.trans hMassH2) hc
   unfold H3Squares
-  rw [integral_add (hMass.mono_set hsub) (integrable_finset_sum Finset.univ (fun J _ => hGrad J)), mul_add]
+  rw [integral_add (hMass.mono_set hsub) (integrable_finsetSum Finset.univ (fun J _ => hGrad J)), mul_add]
   change _ ≤ c * UW + _
   exact (add_le_add hMassC hSum).trans_eq (by dsimp only [RHS, UL, UW]; ring)
 

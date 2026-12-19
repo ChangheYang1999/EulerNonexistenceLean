@@ -92,7 +92,7 @@ lemma normalMean_memLp_gain {b₀ left right σ : ℝ}
   have hK : IsCompact K := isCompact_Icc
   have hSub : R ⊆ K := fun _ h => ⟨⟨h.1.1.le, h.2.1.le⟩, ⟨h.1.2.le, h.2.2.le⟩⟩
   have hKne : K.Nonempty := ⟨(0, left + σ), ⟨⟨by linarith, le_rfl⟩, ⟨by linarith, ht.le⟩⟩⟩
-  haveI : IsFiniteMeasure μ :=
+  have : IsFiniteMeasure μ :=
     isFiniteMeasure_restrict.mpr ((measure_mono hSub).trans_lt hK.measure_lt_top).ne
   have hμ : ∀ᵐ x ∂μ, x ∈ K := (ae_restrict_mem hR).mono hSub
   have hT : ∀ᵐ θ ∂ν, θ ∈ Ioc (0 : ℝ) 1 := ae_restrict_mem measurableSet_Ioc
@@ -104,15 +104,15 @@ lemma normalMean_memLp_gain {b₀ left right σ : ℝ}
     exact ⟨⟨by linarith [(abs_le.mp hd).1], p.2.1.2⟩, ⟨(abs_le.mp hd).2, p.2.2.2⟩⟩
   have hF : Continuous (fun p : T × K => F (p.1, p.2)) := by
     have hMap : Continuous (fun p : T × K => ((p.1 : ℝ) * p.2.val.1, p.2.val.2)) :=
-      (((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_snd))).prodMk
-        (continuous_snd.comp (continuous_subtype_val.comp continuous_snd)))
-    exact ((continuous_subtype_val.comp continuous_fst).pow n).mul
+      (((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))).prodMk
+        (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)))
+    exact ((continuous_subtypeVal.comp continuous_fst).pow n).mul
       (hCont.comp_continuous hMap fun p => hD p.1 p.2)
   obtain ⟨G, hG, hRep⟩ := continuous_L2_representative_of_joint_continuity_on_compact
     hK hKne hμ (F := fun p : T × Plane => F (p.1, p.2)) hF
   let e : T → ℝ := Subtype.val
-  have he : MeasurableEmbedding e := MeasurableEmbedding.subtype_coe measurableSet_Icc
+  have he : MeasurableEmbedding e := MeasurableEmbedding.subtypeVal measurableSet_Icc
   obtain ⟨H, hH, hEq⟩ := he.exists_stronglyMeasurable_extend hG.stronglyMeasurable
     (fun _ => ⟨(0 : Lp ℝ 2 μ)⟩)
   have hRep' : ∀ᵐ θ ∂ν, (H θ : Plane → ℝ) =ᵐ[μ] fun p => F (θ, p) := by
@@ -137,7 +137,7 @@ lemma normalMean_memLp_gain {b₀ left right σ : ℝ}
   have hbound : ∀ᵐ θ ∂ν, ‖H θ‖ ≤ bound θ := by
     filter_upwards [hT, hRep'] with θ hθ hrep
     have hpow : ‖θ ^ n‖ₑ ≤ ENNReal.ofReal (θ ^ n) := by
-      rw [Real.enorm_eq_ofReal (pow_nonneg hθ.1.le n)]
+      rw [Real.eNorm_eq_ofReal (pow_nonneg hθ.1.le n)]
     have hd : eLpNorm (fun p : Plane => F (θ, p)) 2 μ ≤
         (ENNReal.ofReal (θ ^ n) * ENNReal.ofReal (Real.sqrt θ)⁻¹) * eLpNorm w 2 μ := by
       change eLpNorm ((θ ^ n) • fun p : Plane => w (θ * p.1, p.2)) 2 μ ≤ _
@@ -154,7 +154,7 @@ lemma normalMean_memLp_gain {b₀ left right σ : ℝ}
   have hInt : Integrable H ν := hboundInt.mono' hH.aestronglyMeasurable hbound
   have hMeas : AEStronglyMeasurable F (ν.prod μ) := by
     let j : T × K → ℝ × Plane := Prod.map Subtype.val Subtype.val
-    have hj : MeasurableEmbedding j := he.prodMap (MeasurableEmbedding.subtype_coe hK.measurableSet)
+    have hj : MeasurableEmbedding j := he.prodMap (MeasurableEmbedding.subtypeVal hK.measurableSet)
     obtain ⟨f, hf, heq⟩ := hj.exists_stronglyMeasurable_extend hF.stronglyMeasurable (fun _ => ⟨(0 : ℝ)⟩)
     apply hf.aestronglyMeasurable.congr
     have hm : ∀ᵐ p ∂ν.prod μ, p ∈ T ×ˢ K := by
@@ -289,7 +289,8 @@ private lemma normalMean_jet_comm {b₀ left right σ : ℝ} {w : Scalar}
     have hD : ∀ p ∈ slab (-b₀, left) (b₀, right) σ, ContDiffAt ℝ 1 (D j w) p :=
       fun p hp => D_smooth_loc j (hw p hp)
     refine ⟨if i then k else k + 1, ?_, hGerm.trans (D_normalMean_eq_loc hD k i)⟩
-    cases i <;> cases j <;> simp [k]; all_goals omega
+    cases i <;> cases j <;> simp [k]
+    omega
 
 /-- Sharp `H²` gain for `normalMean n`: improves factor `14` in `SourceGain.H2_normalMean_le`
 to the exact `1 / (n + 1/2)`. -/
@@ -324,8 +325,8 @@ lemma H2_normalMean_gain {b₀ left right σ : ℝ}
   have hc : 0 ≤ c := by positivity
   have hSq : scalarH2Squared lo hi f ≤ c ^ 2 * scalarH2Squared lo hi w := by
     unfold scalarH2Squared
-    rw [integral_finset_sum Finset.univ (fun J _ => hInt_f J),
-      integral_finset_sum Finset.univ (fun J _ => hInt_w J), Finset.mul_sum]
+    rw [integral_finsetSum Finset.univ (fun J _ => hInt_f J),
+      integral_finsetSum Finset.univ (fun J _ => hInt_w J), Finset.mul_sum]
     exact Finset.sum_le_sum fun J _ => hTerm J
   unfold H2
   have hW_pos : 0 ≤ scalarH2Squared lo hi w := by
@@ -454,8 +455,8 @@ lemma H3_normalMean_gain {b₀ left right σ : ℝ} (hb : σ < b₀) (ht : left 
           (fun q _ => by unfold gradientSquares; simp [D]; ring)
           (by unfold gradientSquares; simp [D]; ring)
       exact hc0.integrableOn_compact isCompact_Icc
-    rw [integral_finset_sum Finset.univ (fun J _ => hi1 hf₁ hf₂ J),
-      integral_finset_sum Finset.univ (fun J _ => hi1 hu hv J), Finset.mul_sum]
+    rw [integral_finsetSum Finset.univ (fun J _ => hi1 hf₁ hf₂ J),
+      integral_finsetSum Finset.univ (fun J _ => hi1 hu hv J), Finset.mul_sum]
     exact Finset.sum_le_sum fun J _ => hGrad J
   have hPair_int {g w : Scalar} (hg : ClassicalH3 lo hi g) (hw : ClassicalH3 lo hi w) :
       IntegrableOn (pairSquares g w) (Icc lo hi) := by
@@ -463,7 +464,7 @@ lemma H3_normalMean_gain {b₀ left right σ : ℝ} (hb : σ < b₀) (ht : left 
     exact (((hg p hp).continuousAt.pow 2).add ((hw p hp).continuousAt.pow 2)).continuousWithinAt
   have hGradSum_int {g w : Scalar} (hg : ClassicalH3 lo hi g) (hw : ClassicalH3 lo hi w) :
       IntegrableOn (fun p => ∑ J : JetIndex, gradientSquares (jet J g) (jet J w) p) (Icc lo hi) := by
-    apply integrable_finset_sum Finset.univ; intro J _
+    apply integrable_finsetSum Finset.univ; intro J _
     apply ContinuousOn.integrableOn_compact isCompact_Icc; intro p hp
     exact ((((jet_D_contOn_loc hg J false p hp).pow 2).add ((jet_D_contOn_loc hg J true p hp).pow 2)).add
       (((jet_D_contOn_loc hw J false p hp).pow 2).add ((jet_D_contOn_loc hw J true p hp).pow 2))).congr
@@ -492,7 +493,9 @@ private lemma rawNormal_contDiffOn_of_contDiffOn {U : Set Plane} (hU : IsOpen U)
     (hZ : ContDiffOn ℝ ∞ Z U) : ∀ n : ℕ, ContDiffOn ℝ ∞ (rawNormal n Z) U := by
   intro n
   induction n with
-  | zero => simpa [rawNormal] using hZ
+  | zero =>
+    have h0 : rawNormal 0 Z = Z := by funext q; simp [rawNormal]
+    rwa [h0]
   | succ k ih =>
     have hEq : EqOn (rawNormal (k + 1) Z) (D false (rawNormal k Z)) U := by
       intro q hq
@@ -560,7 +563,7 @@ private lemma dilation_integral_eq {Ψ : Scalar} {L : ℝ} {U_open : Set Plane} 
     have hComp : HasDerivAt (fun t => rawNormal n Xi (t * p.1, p.2))
         (p.1 * rawNormal (n + 1) Xi (θ * p.1, p.2)) θ := by
       have hc := (hq_cd.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt θ hLine
-      convert hc using 1
+      refine hc.congr_deriv ?_
       rw [map_smul, smul_eq_mul]
       have hNext : (fderiv ℝ (rawNormal n Xi) (θ * p.1, p.2)) (1, 0) =
           rawNormal (n + 1) Xi (θ * p.1, p.2) := by
@@ -1110,13 +1113,13 @@ theorem lemma15_transverse_analyticity {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCa
     else M_tot j
   have hV_nn (j : ℕ) : 0 ≤ V j := by
     by_cases hj : j = 0
-    · simp only [V, if_pos hj]
+    · simp only [V, ite_eq_left hj]
       exact add_nonneg (add_nonneg (add_nonneg (H2_nonnegative _ _ _) (H2_nonnegative _ _ _))
         (H2_nonnegative _ _ _)) (H2_nonnegative _ _ _)
-    · simp only [V, if_neg hj]; exact hM_nn j
+    · simp only [V, ite_eq_right hj]; exact hM_nn j
   have hV_high (i : ℕ) (hi : 1 ≤ i) : V i ≤ M_tot i + 0 := by
     have hne : i ≠ 0 := by omega
-    simp [V, if_neg hne]
+    simp [V, ite_eq_right hne]
   have hFixed_H2 {f : Scalar} (hf : ClassicalH2 l r f) {s : ℝ} (hs' : s ∈ Ioc 0 ρ₀) :
       H2 (lowerInset l s) (upperInset r s) f ≤ H2 l r f := by
     have hRaw : rawNormal 0 f = f := by funext q; simp [rawNormal]
@@ -1128,8 +1131,10 @@ theorem lemma15_transverse_analyticity {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCa
   have hZero_P (k : Bool) (m_idx : Bool) : ClassicalH2 l r (D k (if m_idx then P₂ else P₁)) := by
     intro q hq
     cases m_idx <;> simp only [Bool.false_eq_true, ↓reduceIte]
-    · exact D_smooth_loc k (by simpa [rawNormal] using hRegP₁ 0 q hq)
-    · exact D_smooth_loc k (by simpa [rawNormal] using hRegP₂ 0 q hq)
+    · have h0 : rawNormal 0 P₁ = P₁ := by funext p; simp [rawNormal]
+      exact D_smooth_loc k (h0 ▸ hRegP₁ 0 q hq)
+    · have h0 : rawNormal 0 P₂ = P₂ := by funext p; simp [rawNormal]
+      exact D_smooth_loc k (h0 ▸ hRegP₂ 0 q hq)
   let B_op := 8 * K_alg
   let E_op := 6 * K_alg * Lfactor + K_alg * B_c
   let J_op := 3 * K_alg
@@ -1202,7 +1207,7 @@ theorem lemma15_transverse_analyticity {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCa
         · exact ⟨by linarith [H2_nonnegative l r (D false P₁), H2_nonnegative l r (D false P₂), H2_nonnegative l r (D true P₂)],
             by linarith [H2_nonnegative l r (D false P₁), H2_nonnegative l r (D true P₁), H2_nonnegative l r (D false P₂)]⟩
       · have hj1 : 1 ≤ j := by omega
-        simp only [V, if_neg hj]
+        simp only [V, ite_eq_right hj]
         have hu := weighted_H3_at_inset hs'.1.le (hRegP₁ j)
         have hv := weighted_H3_at_inset hs'.1.le (hRegP₂ j)
         have hMPs : 3 * H3 lo hi (normalJet s j P₁) (normalJet s j P₂) ≤ M_P j :=

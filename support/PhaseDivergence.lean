@@ -90,8 +90,7 @@ theorem linear_normal_drift {a slope b : ℝ} {v : ℝ → ℝ}
     v b = (a - slope) * b := by
   let w := fun s : ℝ => v s - (a - slope) * s
   have hw (s : ℝ) (hs : s ∈ uIcc 0 b) : HasDerivAt w 0 s := by
-    convert (hderiv s hs).sub ((hasDerivAt_id s).const_mul (a - slope)) using 1
-    simp
+    simpa [w] using (hderiv s hs).fun_sub ((hasDerivAt_id s).const_mul (a - slope))
   have hnorm := (convex_uIcc (0 : ℝ) b).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f' := fun _ => 0) (C := 0) (fun s hs => (hw s hs).hasDerivWithinAt)
     (fun _ _ => by simp) left_mem_uIcc right_mem_uIcc

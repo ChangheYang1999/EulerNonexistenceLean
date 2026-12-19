@@ -19,7 +19,7 @@ theorem regular_gradient_square_ne_zero {q : Scalar} {p : Plane} (h : fderiv ℝ
   apply h
   apply ContinuousLinearMap.ext
   intro v
-  rw [ContinuousLinearMap.zero_apply,apply_planar_functional]
+  rw [apply_planar_functional]
   change v.1*first q p+v.2*second q p = 0
   simp [h₁,h₂]
 

@@ -70,9 +70,10 @@ lemma radius_deriv {s : ℝ} (hs : 0 < s) :
     HasDerivAt radius (1 / radius s) s := by
   have h := (Real.hasDerivAt_sqrt (show 2 * s ≠ 0 by positivity)).comp s
     ((hasDerivAt_id s).const_mul 2)
-  convert h using 1
-  unfold radius
-  field_simp [ne_of_gt (radius_pos hs), radius]
+  change HasDerivAt (fun x => Real.sqrt (2 * x)) (1 / radius s) s
+  exact h.congr_deriv (by
+    unfold radius
+    field_simp [ne_of_gt (radius_pos hs), radius])
 
 lemma physical_smooth {p : Plane} (hp : 0 < p.1) : ContDiffAt ℝ 2 physical p := by
   have hlinear : ContDiffAt ℝ 2 (fun q : Plane => 2 * q.1) p := by fun_prop
@@ -89,7 +90,8 @@ lemma first_area {u : Scalar} {p : Plane} (hp : 0 < p.1)
     first (area u) p = first u (physical p) / radius p.1 := by
   have ha := hu.comp p ((physical_smooth hp).differentiableAt (by norm_num))
   have h := (hasDerivAt_first hu).comp p.1 (radius_deriv hp)
-  exact (hasDerivAt_first ha).unique (by simpa [area, physical, div_eq_mul_inv] using h)
+  exact (hasDerivAt_first ha).unique (by
+    exact (h.congr_deriv (by ring)).congr_of_eventuallyEq (Eventually.of_forall fun _ => rfl))
 
 lemma second_area {u : Scalar} {p : Plane} (hp : 0 < p.1)
     (hu : DifferentiableAt ℝ u (physical p)) :
@@ -231,7 +233,7 @@ lemma first_first_stream {psi : Scalar} {p : Plane} (hp : 0 < p.1)
     first (first (stream psi)) p =
       3 / radius p.1 * first psi (physical p) + first (first psi) (physical p) := by
   have he : first (stream psi) =ᶠ[𝓝 p] area (radialStreamDerivative psi) := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hp] with q hq
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds (show p ∈ {q : Plane | 0 < q.1} from hp)] with q (hq : 0 < q.1)
     exact first_stream hq (hpsi.contDiffAt.differentiableAt (by norm_num))
   change fderiv ℝ (first (stream psi)) p (1, 0) = _
   rw [he.fderiv_eq]
@@ -255,7 +257,7 @@ lemma second_second_stream {psi : Scalar} {p : Plane} (hp : 0 < p.1)
     (hpsi : ContDiff ℝ 2 psi) :
     second (second (stream psi)) p = 2 * p.1 * second (second psi) (physical p) := by
   have he : second (stream psi) =ᶠ[𝓝 p] (fun q => 2 * q.1 * area (second psi) q) := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hp] with q hq
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds (show p ∈ {q : Plane | 0 < q.1} from hp)] with q (hq : 0 < q.1)
     exact second_stream hq (hpsi.contDiffAt.differentiableAt (by norm_num))
   change fderiv ℝ (second (stream psi)) p (0, 1) = _
   rw [he.fderiv_eq]

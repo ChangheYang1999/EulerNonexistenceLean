@@ -88,7 +88,7 @@ theorem actual_chart_from_invariant_graph {n : ℕ}
     simpa only [fderiv_apply_one_eq_deriv] using h.clm_apply (contDiffAt_const (c := (1 : ℝ)))
   have hc'D : ContDiffAt ℝ ((n+1 : ℕ) : WithTop ENat) (fun q : Plane => deriv c q.2) 0 := by
     change ContDiffAt ℝ ((n+1 : ℕ) : WithTop ENat) (deriv c ∘ Prod.snd) (0 : Plane)
-    exact hc'.comp 0 contDiffAt_snd
+    exact hc'.comp (0 : Plane) contDiffAt_snd
   have hV₁ : ContDiffAt ℝ ((n+1 : ℕ) : WithTop ENat) V 0 :=
     hV.of_le (by exact_mod_cast Nat.le_succ (n+1))
   have hg : ContDiffAt ℝ ((n+1 : ℕ) : WithTop ENat) g 0 :=
@@ -137,7 +137,7 @@ theorem actual_chart_from_invariant_graph {n : ℕ}
       have hn : ((n+2 : ℕ) : WithTop ENat) ≠ ∞ := by
         change (((n+2 : ℕ) : ENat) : WithTop ENat) ≠ ((⊤ : ENat) : WithTop ENat)
         intro he
-        exact ENat.coe_ne_top (n+2) (WithTop.coe_injective he)
+        exact ENat.natCast_ne_top (n+2) (WithTop.coe_injective he)
       simpa [contDiffWithinAt_univ] using (hc.contDiffWithinAt (s := univ)).eventually hn
     have hN := continuous_snd.continuousAt (x := (0 : Plane)) hcNear
     filter_upwards [hN] with q hq

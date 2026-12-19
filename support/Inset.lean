@@ -32,7 +32,7 @@ theorem inset_ratio {σ : ℝ} (hσ : 0 < σ) {k : ℕ} (hk : 1 ≤ k) :
       _ ≤ Real.exp (1 / (k : ℝ)) ^ k :=
         pow_le_pow_left₀ (by positivity) (by simpa [add_comm] using Real.add_one_le_exp (1 / (k : ℝ))) k
       _ = _ := by
-        rw [← Real.exp_nat_mul, one_div, mul_inv_cancel₀ hkpos.ne']
+        rw [← Real.exp_natCast_mul, one_div, mul_inv_cancel₀ hkpos.ne']
   have htwo : 1 + 1 / (k : ℝ) ≤ 2 := by
     have h : 1 / (k : ℝ) ≤ 1 := (div_le_iff₀ hkpos).mpr (by linarith)
     linarith

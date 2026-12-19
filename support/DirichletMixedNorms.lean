@@ -34,6 +34,7 @@ private theorem rectL2_second_le_H2 {u : Scalar} {a b : Plane} (hu : ContDiff �
     ((flatH2_integrand_continuous h₂).continuousOn.integrableOn_compact isCompact_Icc)
   exact Eventually.of_forall fun p => by
     unfold flatH2Integrand hessianSquares
+    dsimp only [Pi.pow_apply]
     nlinarith only [sq_nonneg (u p),sq_nonneg (first u p),sq_nonneg (first (first u) p),
       sq_nonneg (first (second u) p),sq_nonneg (second (second u) p)]
 
@@ -58,19 +59,12 @@ private theorem rectL2_closed_PDE {u V g : Scalar} {a b : Plane} {l r P A : ℝ}
   have hC (s t : ℕ) : Continuous (T s t) := by
     exact ((continuous_const.mul (mixed_contDiff hV s t).continuous).mul
       (mixed_contDiff hu (i-s) (j-t)).continuous)
-  have hCT (s : ℕ) : Continuous (∑ t ∈ Finset.range (j+1), T s t) := by
-    have hT : (∑ t ∈ Finset.range (j+1), T s t) = fun p => ∑ t ∈ Finset.range (j+1), T s t p := by
-      funext p
-      rw [Finset.sum_apply]
-    rw [hT]
-    exact continuous_finset_sum _ (fun t _ => hC s t)
-  have hCS : Continuous S := by
-    have hS : S = fun p => ∑ s ∈ Finset.range (i+1), (∑ t ∈ Finset.range (j+1), T s t) p := by
-      funext p
-      dsimp only [S]
-      rw [Finset.sum_apply]
-    rw [hS]
-    exact continuous_finset_sum _ (fun s _ => hCT s)
+  have hCT (s : ℕ) : Continuous (∑ t ∈ Finset.range (j+1), T s t) :=
+    Finset.sum_induction _ Continuous (fun _ _ ha hb => ha.add hb) continuous_const
+      (fun t _ => hC s t)
+  have hCS : Continuous S :=
+    Finset.sum_induction _ Continuous (fun _ _ ha hb => ha.add hb) continuous_const
+      (fun s _ => hCT s)
   have hPDE : EqOn (mixed i (j+2) u) (U+S) (Icc a b) := by
     intro p hp
     simpa only [U,S,Pi.add_apply,Pi.neg_apply,Finset.sum_apply] using

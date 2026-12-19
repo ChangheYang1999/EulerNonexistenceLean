@@ -46,7 +46,7 @@ theorem winding_region_nonempty_of_unique_regular_visit
     rw [map_zero,zero_add]
     exact Complex.equivRealProdCLM.symm_apply_apply _
   obtain ⟨ε,hε,hJump⟩ := positive_jump_of_unique_second_visit J e (y := 0) hu hAway hOnce
-    hDE hDet (speed := 1) zero_lt_one (by simpa using hD₁) hHit
+    hDE hDet (speed := 1) zero_lt_one (by simpa [v] using hD₁) hHit
   let s := ε/2
   have hs : s ∈ Ioo 0 ε := ⟨half_pos hε,half_lt_self hε⟩
   obtain ⟨hL,hR,hJump⟩ := hJump s hs

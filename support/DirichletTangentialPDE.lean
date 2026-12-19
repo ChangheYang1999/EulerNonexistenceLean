@@ -148,6 +148,7 @@ private theorem rectL2_first_le_H2 {u : Scalar} {a b : Plane} (hu : ContDiff ℝ
   apply integral_mono_ae (((first_contDiff_infty hu).continuous.pow 2).continuousOn.integrableOn_compact isCompact_Icc)
     ((flatH2_integrand_continuous h₂).continuousOn.integrableOn_compact isCompact_Icc)
   exact Eventually.of_forall fun p => by
+    change first u p ^ 2 ≤ flatH2Integrand u p
     unfold flatH2Integrand hessianSquares
     nlinarith only [sq_nonneg (u p),sq_nonneg (second u p),sq_nonneg (first (first u) p),
       sq_nonneg (first (second u) p),sq_nonneg (second (second u) p)]
@@ -200,7 +201,7 @@ theorem schrodinger_tangential_H2_step :
       funext p
       rw [Finset.sum_apply]
     rw [hSum]
-    exact continuous_finset_sum S (fun j _ => hFc j)
+    exact continuous_finsetSum S (fun j _ => hFc j)
   have hSumL2 : rectL2 a b (cartesianLaplacian (rawNormal n u)) ≤
       rectL2 a b (rawNormal n g) + rectL2 a b (F 0) + ∑ j ∈ S,rectL2 a b (F j) := by
     rw [rectL2_congr hSumEq]

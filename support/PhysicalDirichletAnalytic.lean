@@ -27,9 +27,13 @@ private theorem potential_analytic {F : ℂ → ℂ} {z : ℂ}
   have hI : AnalyticAt ℝ (fun w => (deriv F w).im) z :=
     (Complex.imCLM.analyticAt _).comp hDF
   have hSq : AnalyticAt ℝ (fun w => normSq (deriv F w)) z := by
-    simpa only [Complex.normSq_apply, ← sq] using (hR.pow 2).add (hI.pow 2)
+    have hEq : (fun w => normSq (deriv F w)) =
+        (fun w => (deriv F w).re ^ 2 + (deriv F w).im ^ 2) := by
+      funext w; rw [Complex.normSq_apply]; ring
+    rw [hEq]
+    exact (hR.pow 2).add (hI.pow 2)
   have hDen : AnalyticAt ℝ (fun w => 4*(F w).re^2) z := analyticAt_const.mul (hRF.pow 2)
-  exact hSq.mul (analyticAt_const.div hDen (by positivity))
+  exact hSq.mul (analyticAt_const.div hDen (mul_ne_zero (by norm_num : (4 : ℝ) ≠ 0) (pow_ne_zero 2 hPos.ne')))
 
 set_option maxHeartbeats 2000000 in
 /-- With the actual vacuum PDE and analytic Dirichlet trace, the physical
@@ -138,7 +142,11 @@ theorem physical_stream_analytic_extension_centered
   let Pext : Scalar := R * (Fext ∘ D + g ∘ ξ.symm ∘ D)
   have hSqrt : AnalyticAt ℝ R q₀ := by
     have hr : AnalyticAt ℝ (fun t : ℝ => Real.sqrt t) (physical q₀).1 := by
-      simpa only [Real.sqrt_eq_rpow] using analyticAt_real_power (a := 1/2) (radius_pos hPos)
+      have hEq : (fun t : ℝ => Real.sqrt t) = (fun t : ℝ => t ^ (1 / 2 : ℝ)) := by
+        funext t; exact Real.sqrt_eq_rpow t
+      rw [hEq]
+      change AnalyticAt ℝ (fun t : ℝ => t ^ (1 / 2 : ℝ)) (radius (Y (0, 0)).1)
+      exact analyticAt_real_power (a := 1/2) (radius_pos hPos)
     have hRad : AnalyticAt ℝ (fun q : Plane => (physical q).1) q₀ :=
       (analyticAt_fst (p := physical q₀)).comp (f := physical) hP
     exact hr.comp (f := fun q : Plane => (physical q).1) hRad

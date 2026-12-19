@@ -254,7 +254,7 @@ theorem recurrence_majorant {M A : ℕ → ℝ} {K D L : ℝ} {N : ℕ}
       _ = _ := by ring
   refine ⟨c, C, hc, hC, fun n => ?_⟩
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro hn
     by_cases hnmax : n < max N 2
     · exact hinit n hn hnmax
@@ -263,7 +263,7 @@ theorem recurrence_majorant {M A : ℕ → ℝ} {K D L : ℝ} {N : ℕ}
     let a := truncPos (fun i => M i + A i) n
     have ha₀ (i : ℕ) : 0 ≤ a i := by
       by_cases hi : 0 < i ∧ i < n
-      · simpa only [a, truncPos, if_pos hi] using add_nonneg (hM i) (hA i)
+      · simpa only [a, truncPos, ite_eq_left hi] using add_nonneg (hM i) (hA i)
       · simp [a, truncPos, hi]
     have ha (i : ℕ) : a i ≤ (2 * c) * C ^ i * weight i := by
       have hw₀ := (weight_pos i).le
@@ -274,7 +274,7 @@ theorem recurrence_majorant {M A : ℕ → ℝ} {K D L : ℝ} {N : ℕ}
           _ ≤ c * C ^ i * weight i + (c / 4) * C ^ i * weight i :=
             add_le_add (ih i hi.2 hi₁) ((known i hi₁).trans (hforce i hi₁))
           _ ≤ _ := by nlinarith [show 0 ≤ c * C ^ i * weight i by positivity]
-      · simpa only [a, truncPos, if_neg hi] using
+      · simpa only [a, truncPos, ite_eq_right hi] using
           (show 0 ≤ (2 * c) * C ^ i * weight i by positivity)
     have hq (i : ℕ) : conv a a i ≤ (64 * c ^ 2) * C ^ i * weight i := by
       convert (conv_bound (show 0 ≤ 2 * c by positivity) (show 0 ≤ 2 * c by positivity)

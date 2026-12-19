@@ -34,7 +34,7 @@ theorem exists_smooth_extension_on_compact
     · exact hη.contDiffAt.smul (hB.contDiffAt (hV.mem_nhds hp))
     · have hχzero : χ p = 0 := Function.notMem_support.mp (hSupport.symm ▸ hp)
       have hNear : ∀ᶠ q in 𝓝 p, χ q < m/2 :=
-        hχ.continuous.continuousAt (Iio_mem_nhds (by rw [hχzero]; positivity))
+        hχ.continuous.continuousAt (Iio_mem_nhds (by rw [hχzero]; exact half_pos hm))
       apply (contDiffAt_const : ContDiffAt ℝ ∞ (fun _ : Plane => (0 : E)) p).congr_of_eventuallyEq
       filter_upwards [hNear] with q hq
       have hq' : 4*χ q/m-2 ≤ 0 := by

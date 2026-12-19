@@ -124,7 +124,7 @@ theorem actual_inlet_correction_factorial
   let dj := realJet d
   let weight := fun t : ℝ => ∑ j ∈ Finset.range 4, (‖aj j t‖ + ‖dj j t‖)
   have hw : ContinuousOn weight V := by
-    apply continuousOn_finset_sum
+    apply continuousOn_finsetSum
     intro j hj'
     have hlt : j ≤ 3 := by have := Finset.mem_range.mp hj'; omega
     exact (realJet_continuousOn hV ha₄ (hlt.trans (by decide))).norm.add

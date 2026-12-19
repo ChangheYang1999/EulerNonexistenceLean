@@ -68,13 +68,13 @@ theorem TimeSpatialJets.comp_fixed
     simpa only [ho, hι, iteratedFDerivWithin_of_isOpen _ hP hp] using h.symm
   refine ContinuousOn.congr ?_ hEq
   unfold FormalMultilinearSeries.taylorComp
-  apply continuousOn_finset_sum
-  intro c _
-  let L := c.compAlongOrderedFinpartitionL ℝ X Y Z
-  have hI : ContinuousOn (fun u (m : Fin c.length) => inner u (c.partSize m)) I :=
-    continuousOn_pi.mpr fun m => hF.time _ ((c.partSize_le m).trans hi) p hp
-  exact L.continuous_uncurry_of_multilinear.comp_continuousOn
-    ((hOuter _ (c.length_le.trans hi)).prodMk hI)
+  apply continuousOn_finsetSum _ (fun c _ => ?_)
+  let B := c.compAlongOrderedFinpartitionL ℝ X Y Z
+  change ContinuousOn
+    ((fun q => B q.1 q.2) ∘ (fun u => (outer u c.length, fun m => inner u (c.partSize m)))) I
+  apply B.continuous_uncurry_of_multilinear.comp_continuousOn (ContinuousOn.prodMk ?_ ?_)
+  · exact hOuter c.length (c.length_le.trans hi)
+  · exact continuousOn_pi.2 (fun m => hF.time (c.partSize m) ((c.partSize_le m).trans hi) p hp)
 
 theorem TimeSpatialJets.comp_fixed_global
     {P : Set X} {I : Set ℝ} {r : ℕ} {F : ℝ → X → Y} {G : Y → Z}
@@ -121,7 +121,7 @@ theorem TimeSpatialJets.mul
     TimeSpatialJets P I r (fun u p => F u p * G u p) := by
   have h : ContDiff ℝ (r : WithTop ENat) (fun q : ℝ × ℝ => q.1*q.2) :=
     contDiff_fst.mul contDiff_snd
-  exact (hF.prodMk hP hG).comp_fixed_global hP h
+  exact (hF.prodMk hP hG).comp_fixed_global hP (G := fun q : ℝ × ℝ => q.1 * q.2) h
 
 theorem TimeSpatialJets.pow
     {P : Set X} {I : Set ℝ} {r : ℕ} {F : ℝ → X → ℝ}
@@ -168,11 +168,11 @@ theorem continuous_time_eval_multilinear
   let a (t : T) : C(S,Y) :=
     ⟨fun w => L w.1 t,
       (ContinuousMap.evalCLM (R := ℝ) (M := Y) t).continuous.comp
-        (L.cont.comp continuous_subtype_val)⟩
+        (L.cont.comp continuous_subtypeVal)⟩
   have ha : Continuous a := by
     apply ContinuousMap.continuous_of_continuous_uncurry
     have hL : Continuous (fun p : T × S => L p.2.1) :=
-      L.cont.comp (continuous_subtype_val.comp continuous_snd)
+      L.cont.comp (continuous_subtypeVal.comp continuous_snd)
     change Continuous (fun p : T × S => L p.2.1 p.1)
     fun_prop
   have hD (t s : T) : ‖g t - g s‖ ≤ ‖a t - a s‖ := by
@@ -255,7 +255,7 @@ theorem continuous_time_eval_multilinear_joint
   have hEval (t : T) : ‖E t‖ ≤ 1 := by
     apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
     intro z
-    simpa only [one_mul] using ContinuousMap.norm_coe_le_norm z t
+    exact ContinuousMap.norm_coe_le_norm z t |>.trans_eq (one_mul _).symm
   apply continuous_iff_continuousAt.mpr
   intro p
   apply tendsto_iff_norm_sub_tendsto_zero.mpr
@@ -264,7 +264,7 @@ theorem continuous_time_eval_multilinear_joint
     have he : eval q - eval p =
         (E q.2).compContinuousMultilinearMap (q.1-p.1) + (eval (p.1,q.2) - eval p) := by
       ext v
-      simp only [eval, ContinuousMultilinearMap.sub_apply, ContinuousMultilinearMap.add_apply,
+      simp only [eval, sub_apply, add_apply,
         ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply, map_sub]
       abel
     rw [he]
@@ -279,8 +279,9 @@ theorem continuous_time_eval_multilinear_joint
       continuousAt_const).norm
   have hlim : Tendsto (fun q : (X [×n]→L[ℝ] C(T,Y)) × T => ‖q.1-p.1‖ + ‖eval (p.1,q.2)-eval p‖)
       (𝓝 p) (𝓝 0) := by
-    have hp : (p.1,p.2) = p := rfl
-    simpa only [Pi.add_apply, hp, sub_self, norm_zero, add_zero] using (h1.add h2).tendsto
+    exact (h1.add h2).tendsto.trans (by
+      have hp : (p.1,p.2) = p := rfl
+      simp [hp])
   exact squeeze_zero (fun _ => norm_nonneg _) hNorm hlim
 
 /-- A smooth path-valued map has jointly continuous actual spatial

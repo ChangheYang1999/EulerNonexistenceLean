@@ -100,7 +100,7 @@ private theorem physical_integral_to_chart {Y : Plane → Plane} {l r a b : Plan
     (∫ q in Icc a b, g q) = ∫ p in Icc l r, g (Y p) := by
   calc
     _ = ∫ q in Y '' Icc l r, g q :=
-      setIntegral_eq_of_subset_of_forall_diff_eq_zero measurableSet_Icc hbox
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Icc hbox
         (fun q hq => hzero q hq.2)
     _ = _ := chart_change_of_variables h g
 
@@ -273,7 +273,7 @@ private theorem H2Squares_integrable {u v : Scalar} {l r : Plane}
     (hu : ∀ p ∈ Icc l r, ContDiffAt ℝ 2 u p) (hv : ∀ p ∈ Icc l r, ContDiffAt ℝ 2 v p) :
     IntegrableOn (H2Squares u v) (Icc l r) := by
   unfold IntegrableOn H2Squares
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro J _
   apply ContinuousOn.integrableOn_compact isCompact_Icc
   intro p hp
@@ -397,31 +397,34 @@ theorem interior_H3_squared_C3 {Y : Plane → Plane} {l r a b l' r' : Plane} {χ
       apply ContinuousOn.integrableOn_compact isCompact_Icc
       intro p hp
       exact (mul_gradient_continuousAt (hχ p hp) (hU p hp) (hV p hp)).continuousWithinAt
-    have hbulk := rect_mono hBulkInt ((hIL.const_mul 8).add (hIW.const_mul (192 * C ^ 2))) (fun p hp => by
-      change χ p ^ 2 * chartOperatorSquares Y U V p ≤
-        8 * H2Squares (chartDivergence Y u v) (chartCurl Y u v) p + 192 * C ^ 2 * H2Squares u v p
-      have hn : 0 ≤ chartOperatorSquares Y U V p := by unfold chartOperatorSquares; positivity
-      have hmul := mul_le_mul_of_nonneg_right (hχsq p hp) hn
-      exact (by simpa only [one_mul] using hmul : _ ≤ chartOperatorSquares Y U V p).trans
-        (jet_operator_square_bound J (hY₃ p hp) (hu p hp) (hv p hp) (hC₁ p hp) (hC₂ p hp)))
-    change (∫ p in Icc l r, χ p ^ 2 * chartOperatorSquares Y U V p) ≤
-      (∫ p in Icc l r, 8 * H2Squares (chartDivergence Y u v) (chartCurl Y u v) p +
-        192 * C ^ 2 * H2Squares u v p) at hbulk
-    rw [integral_add (hIL.const_mul 8) (hIW.const_mul (192 * C ^ 2)), integral_const_mul, integral_const_mul]
-      at hbulk
-    have herr := rect_mono hErrInt (hIW.const_mul (E * G ^ 2)) (fun p hp => by
-      have hs := hbox (mem_image_of_mem Y hp)
-      have hsAbs : |(Y p).1| ≤ b.1 := by
-        rw [abs_of_pos (hm.trans_le (hma.trans hs.1.1))]
-        exact hs.2.1
-      calc
-        _ ≤ E * (first χ p ^ 2 + second χ p ^ 2) * pairSquares U V p := cutoff_error_derivative_bound (hK p hp) hsAbs
-        _ ≤ (E * G ^ 2) * pairSquares U V p :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hG p hp) hE)
-            (by unfold pairSquares; positivity)
-        _ ≤ _ := mul_le_mul_of_nonneg_left (jet_mass_le J u v p) (by positivity))
-    change (∫ p in Icc l r, cutoffErrorSquares Y χ U V p) ≤
-      (∫ p in Icc l r, (E * G ^ 2) * H2Squares u v p) at herr
+    have hIL8 : IntegrableOn (fun p => 8 * H2Squares (chartDivergence Y u v) (chartCurl Y u v) p) (Icc l r) :=
+      hIL.const_mul 8
+    have hIW192 : IntegrableOn (fun p => 192 * C ^ 2 * H2Squares u v p) (Icc l r) :=
+      hIW.const_mul (192 * C ^ 2)
+    have hbulk : (∫ p in Icc l r, χ p ^ 2 * chartOperatorSquares Y U V p) ≤
+        (∫ p in Icc l r, 8 * H2Squares (chartDivergence Y u v) (chartCurl Y u v) p +
+          192 * C ^ 2 * H2Squares u v p) :=
+      rect_mono hBulkInt (hIL8.add hIW192) (fun p hp => by
+        have hn : 0 ≤ chartOperatorSquares Y U V p := by unfold chartOperatorSquares; positivity
+        have hmul := mul_le_mul_of_nonneg_right (hχsq p hp) hn
+        exact (by simpa only [one_mul] using hmul : _ ≤ chartOperatorSquares Y U V p).trans
+          (jet_operator_square_bound J (hY₃ p hp) (hu p hp) (hv p hp) (hC₁ p hp) (hC₂ p hp)))
+    rw [integral_add hIL8 hIW192, integral_const_mul, integral_const_mul] at hbulk
+    have hIWE : IntegrableOn (fun p => (E * G ^ 2) * H2Squares u v p) (Icc l r) :=
+      hIW.const_mul (E * G ^ 2)
+    have herr : (∫ p in Icc l r, cutoffErrorSquares Y χ U V p) ≤
+        (∫ p in Icc l r, (E * G ^ 2) * H2Squares u v p) :=
+      rect_mono hErrInt hIWE (fun p hp => by
+        have hs := hbox (mem_image_of_mem Y hp)
+        have hsAbs : |(Y p).1| ≤ b.1 := by
+          rw [abs_of_pos (hm.trans_le (hma.trans hs.1.1))]
+          exact hs.2.1
+        calc
+          _ ≤ E * (first χ p ^ 2 + second χ p ^ 2) * pairSquares U V p := cutoff_error_derivative_bound (hK p hp) hsAbs
+          _ ≤ (E * G ^ 2) * pairSquares U V p :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hG p hp) hE)
+              (by unfold pairSquares; positivity)
+          _ ≤ _ := mul_le_mul_of_nonneg_left (jet_mass_le J u v p) (by positivity))
     rw [integral_const_mul] at herr
     have hlow := rect_mono hLowInt hIW (fun p hp => by
       have hmul := mul_le_mul_of_nonneg_right (hχsq p hp) (sq_nonneg (U p))
@@ -458,12 +461,12 @@ theorem interior_H3_squared_C3 {Y : Plane → Plane} {l r a b l' r' : Plane} {χ
     calc
       _ ≤ ∑ _J : JetIndex, RHS := Finset.sum_le_sum fun J _ => perJet J
       _ = _ := by simp [JetIndex]
-  rw [← Finset.mul_sum, ← integral_finset_sum Finset.univ (fun J _ => hGrad J)] at hSum
+  rw [← Finset.mul_sum, ← integral_finsetSum Finset.univ (fun J _ => hGrad J)] at hSum
   have hMassL := rect_restrict hMass (fun p => by unfold pairSquares; positivity) hsub
   have hMassH2 := rect_mono hMass hIW (fun p _ => jet_mass_le none u v p)
   have hMassC := mul_le_mul_of_nonneg_left (hMassL.trans hMassH2) hc
   unfold H3Squares
-  rw [integral_add (hMass.mono_set hsub) (integrable_finset_sum Finset.univ (fun J _ => hGrad J)), mul_add]
+  rw [integral_add (hMass.mono_set hsub) (integrable_finsetSum Finset.univ (fun J _ => hGrad J)), mul_add]
   change _ ≤ c * UW + _
   exact (add_le_add hMassC hSum).trans_eq (by dsimp only [RHS, UL, UW]; ring)
 

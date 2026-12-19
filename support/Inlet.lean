@@ -123,7 +123,7 @@ theorem exponential_flatness
       _ ≤ Real.exp (((N : ℝ) + 1) * Real.log t) / t ^ N :=
         (div_le_div_iff_of_pos_right hpow).mpr hE
       _ = t := by
-        rw [← Nat.cast_succ, Real.exp_nat_mul, Real.exp_log ht.1, pow_succ]
+        rw [← Nat.cast_succ, Real.exp_natCast_mul, Real.exp_log ht.1, pow_succ]
         field_simp
 
 /-- The inverse of the nonzero scalar center speed grows at most
@@ -185,7 +185,7 @@ theorem inverse_weighted_exponential_flatness
         exact (div_le_div_iff_of_pos_right (pow_pos htpos N)).mpr
           (mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le)
       _ = _ := by
-        rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add, heq, mul_div_assoc]
+        rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add, heq, mul_div_assoc]
 
 /-- A cutoff changing at scale `ti` preserves the small derivative
 bound of the center drift. -/
@@ -227,7 +227,7 @@ theorem stationary_side_source
     ring
   have hd (x : ℝ) (hx : x ∈ uIcc (0 : ℝ) b) :
       HasDerivAt (fun y => (3 / 2 : ℝ) * y * omega y - (qt / 4) * ((s 0)⁻¹ - (s y)⁻¹)) 0 x := by
-    simpa using (hVort x hx).sub (hDer x hx)
+    exact ((hVort x hx).sub (hDer x hx)).congr_deriv (sub_self _)
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt hd
     (intervalIntegrable_const (c := (0 : ℝ)))
   simpa [sub_eq_zero, one_div] using hFTC.symm

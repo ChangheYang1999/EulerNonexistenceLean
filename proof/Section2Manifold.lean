@@ -71,7 +71,7 @@ theorem lyapunov_const_on_stationary_arc {Ψ : Scalar} {L : ℝ} {H : Plane → 
     have hγD : HasDerivAt γ (deriv γ u) u :=
       (huCD.differentiableAt (by simp)).hasDerivAt
     have hComp := hHD.comp_hasDerivAt u hγD
-    rw [hStatZero (γ u) huD huG, ContinuousLinearMap.zero_apply] at hComp
+    rw [hStatZero (γ u) huD huG] at hComp
     exact hComp
   have hIntEq := intervalIntegral.integral_eq_sub_of_hasDerivAt hDeriv
     (intervalIntegrable_const (μ := volume) (c := (0 : ℝ)))
@@ -84,7 +84,7 @@ private lemma connectedComponentIn_eq_image_connectedComponent {M : Set Plane} (
   constructor
   · rintro ⟨⟨y, hyM⟩, hyComp, rfl⟩
     have hImgPre : IsPreconnected (Subtype.val '' connectedComponent r) :=
-      isPreconnected_connectedComponent.image Subtype.val continuous_subtype_val.continuousOn
+      isPreconnected_connectedComponent.image Subtype.val continuous_subtypeVal.continuousOn
     have hImgSub : Subtype.val '' connectedComponent r ⊆ M := by
       rintro _ ⟨⟨z, hzM⟩, _, rfl⟩
       exact hzM
@@ -248,7 +248,7 @@ theorem minimizing_set_ambient_charts (hProp11 : Prop11LocalMinStatement)
         rw [hCoordBase] at ht
         simp [S_sub, ht.1]
       rw [hEqS]
-      exact isOpen_Iio.preimage continuous_subtype_val
+      exact isOpen_Iio.preimage continuous_subtypeVal
     have hOpenRange : IsOpen (Subtype.val ⁻¹' (J_base.curve '' Ico (0 : ℝ) ε') :
         Set ↥(M_base ∩ J_base.window)) := by
       let hsRange : ∀ t : ↥J_base.coord, J_base.curve t.1 ∈ M_base ∩ J_base.window := fun t => by

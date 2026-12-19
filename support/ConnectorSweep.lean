@@ -116,7 +116,7 @@ theorem area_le_of_escaping_through_connector
   let T := {x | ∀ t ≥ 0, Φ x t ∈ G}
   have hSplit : G = (G \ T) ∪ (G ∩ T) := by
     ext x
-    simp only [mem_union, mem_diff, mem_inter_iff]
+    simp only [mem_union, Set.mem_sdiff, mem_inter_iff]
     tauto
   have hEsc := escaping_points_in_backward_connector_sweep hG hZero hAdd hC hOther
   calc
@@ -137,7 +137,7 @@ theorem autonomous_time_map_pushes_drift
   have hFirst := hA'.comp_hasDerivAt 0 (hODE x 0)
   have hT := (hODE x (0 + t)).scomp 0 ((hasDerivAt_id (0 : ℝ)).add_const t)
   have hSecond : HasDerivAt (fun s : ℝ ↦ Φ x (s + t)) (B (Φ x t)) 0 := by
-    simpa only [Function.comp_apply, id_eq, zero_add, one_smul] using hT
+    simpa only [Function.comp_def, id_eq, zero_add, one_smul] using hT
   have hEq : (fun y ↦ Φ y t) ∘ Φ x = fun s : ℝ ↦ Φ x (s + t) := by
     funext s
     exact (hAdd x s t).symm
@@ -164,7 +164,7 @@ theorem connector_sweep_determinant
   have hxEq : D xBasis = A v := hxD.unique hx'
   have hzD := hD.comp_hasDerivAt t hz
   have hz' : HasDerivAt (fun u : ℝ ↦ Φ (σ a) (-u)) (-B (Φ (σ a) (-t))) t := by
-    simpa only [Function.comp_apply, id_eq, neg_smul, one_smul] using
+    simpa only [Function.comp_def, id_eq, neg_smul, one_smul] using
       (hODE (σ a) (-t)).scomp t ((hasDerivAt_id t).neg)
   have hzEq : D zBasis = -A (B (σ a)) := (hzD.unique hz').trans (congrArg Neg.neg hPush.symm)
   rw [determinant_entries D, determinant_entries A, hxEq, hzEq,

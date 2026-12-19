@@ -459,7 +459,7 @@ theorem positive_multiplicative_trajectory
     ∀ t ∈ Icc 0 T, 0 < s t := by
   let w := fun u ↦ s u / s 0
   let a := fun u ↦ -k ((projIcc 0 T hT) u)
-  have ha : Continuous (a ∘ id) := (hC.restrict.comp (LipschitzWith.projIcc hT).continuous).neg
+  have ha : Continuous (a ∘ id) := (hC.domRestrict.comp (LipschitzWith.projIcc hT).continuous).neg
   have hw0 : w 0 = 1 := div_self h₀.ne'
   intro t ht
   have hwD (u : ℝ) (hu : u ∈ Icc 0 t) : HasDerivAt w (-(a (id u)) * w u) u := by

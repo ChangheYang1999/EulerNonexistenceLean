@@ -11,10 +11,10 @@ private theorem choose_pair_le (i j a b : ℕ) :
     (i.choose a : ℝ)*(j.choose b : ℝ) ≤ ((i+j).choose (a+b) : ℝ) := by
   have h : i.choose a*j.choose b ≤ (i+j).choose (a+b) := by
     rw [Nat.add_choose_eq]
-    exact Finset.single_le_sum
+    exact Finset.single_le_sum (a := (a, b))
       (f := fun p : ℕ × ℕ => i.choose p.1 * j.choose p.2)
       (fun _ _ => Nat.zero_le _)
-      (show (a,b) ∈ Finset.antidiagonal (a+b) by simp)
+      (Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl)
   exact_mod_cast h
 
 private theorem choose_factorial_pair_le {i j a b : ℕ} (ha : a ≤ i) (hb : b ≤ j) :
@@ -170,10 +170,10 @@ theorem mixed_factorial_bound
       (mul_le_mul_of_nonneg_right (by linarith : 8*P ≤ 4*B^2) hNonneg).trans hLarge⟩
   have hAll (n : ℕ) : ∀ i j, i+j = n → W i j ≤ scale Q B i j := by
     induction n using Nat.strong_induction_on with
-    | h n hn =>
+    | ind n hn =>
       intro i j
       induction j using Nat.strong_induction_on generalizing i with
-      | h j hj =>
+      | ind j hj =>
         intro hij
         by_cases hSmall : j ≤ 1
         · exact (hBase i j hSmall).trans (standalone_le_scale hP hPQ hA hAB' i j)

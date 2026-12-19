@@ -74,8 +74,8 @@ def mulClamp (θ : ℝ) (t : I1Set) : I1Set :=
 
 lemma continuous_mulClamp : Continuous (fun p : I1Set × ℝ => mulClamp p.2 p.1) :=
   Continuous.subtype_mk
-    ((continuous_subtype_val.comp (continuous_clamp01.comp continuous_snd)).mul
-      (continuous_subtype_val.comp continuous_fst)) _
+    ((continuous_subtypeVal.comp (continuous_clamp01.comp continuous_snd)).mul
+      (continuous_subtypeVal.comp continuous_fst)) _
 
 /-- First antiderivative operator on `ℝ`, vanishing at `0`, using `clamp1` outside `[-1, 1]`. -/
 def w1Ext (f : Path2) (t : ℝ) : Plane :=
@@ -166,7 +166,7 @@ lemma norm_w2Ext_le (f : Path2) {t : ℝ} (ht : t ∈ I1Set) :
 /-- Integration operator `I₁ : f ↦ (t ↦ ∫₀^t f)` on `Path2`. -/
 def I1 : Path2 →L[ℝ] Path2 := by
   refine LinearMap.mkContinuous
-    { toFun := fun f => ⟨fun t => w1Ext f t.1, (continuous_w1Ext f).comp continuous_subtype_val⟩
+    { toFun := fun f => ⟨fun t => w1Ext f t.1, (continuous_w1Ext f).comp continuous_subtypeVal⟩
       map_add' := fun f g => by
         ext t : 1
         dsimp [w1Ext]
@@ -192,12 +192,13 @@ lemma I1_norm_le : ‖I1‖ ≤ 1 :=
 def I2 : Path2 →L[ℝ] Path2 := I1.comp I1
 
 @[simp] lemma I2_apply (f : Path2) (t : I1Set) : I2 f t = w2Ext f t.1 := by
-  dsimp [I2, I1, w2Ext, w1Ext]
+  change ∫ s in (0 : ℝ)..t.1, I1 f (clamp1 s) = ∫ s in (0 : ℝ)..t.1, w1Ext f s
   apply intervalIntegral.integral_congr
   intro s hs
   have hsMem : s ∈ I1Set :=
     (convex_Icc (-1 : ℝ) 1).ordConnected.uIcc_subset zero_mem_I1Set t.2 hs
-  simp [clamp1_coe s hsMem]
+  dsimp only
+  rw [clamp1_coe s hsMem, I1_apply]
 
 lemma I2_norm_le : ‖I2‖ ≤ 1 := by
   calc
@@ -276,7 +277,7 @@ def constPathCLM : Plane →L[ℝ] Path2 :=
 /-- Linear path `u ↦ (t ↦ t • u)` in `Path2`. -/
 def linPathCLM : Plane →L[ℝ] Path2 :=
   LinearMap.mkContinuous
-    { toFun := fun u => ⟨fun t => t.1 • u, continuous_subtype_val.smul continuous_const⟩
+    { toFun := fun u => ⟨fun t => t.1 • u, continuous_subtypeVal.smul continuous_const⟩
       map_add' := fun u v => by ext t : 1; simp [smul_add]
       map_smul' := fun c u => by ext t : 1; simp [smul_comm t.1 c u] }
     1 (fun u => by
@@ -384,12 +385,11 @@ lemma taylor2_remainder_integral {h h1 h2 : ℝ → Plane}
   have hφ : ∀ s : ℝ, HasDerivAt φ 0 s := by
     intro s
     have hL : HasDerivAt (fun τ => h τ - h 0 - τ • h1 0) (h1 s - h1 0) s := by
-      convert ((hh1 s).sub_const (h 0)).sub ((hasDerivAt_id s).smul_const (h1 0)) using 1
-      simp
+      have hSub := ((hh1 s).sub_const (h 0)).fun_sub ((hasDerivAt_id s).smul_const (h1 0))
+      rwa [one_smul] at hSub
     have hR : HasDerivAt (fun τ => τ • g₁ τ - g₂ τ) (g₁ s) s := by
-      have hSub := ((hasDerivAt_id s).smul (hg₁ s)).sub (hg₂ s)
-      convert hSub using 1
-      simp
+      have hSub := ((hasDerivAt_id s).fun_smul (hg₁ s)).fun_sub (hg₂ s)
+      rwa [one_smul, id_eq, add_sub_cancel_left] at hSub
     have hg₁Eq : g₁ s = h1 s - h1 0 :=
       intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ => hh2 u)
         (hc2.intervalIntegrable 0 s)
@@ -401,7 +401,7 @@ lemma taylor2_remainder_integral {h h1 h2 : ℝ → Plane}
   have hφ0 : φ 0 = 0 := by simp [φ, g₁, g₂]
   have hφt : φ t = 0 := hConst.trans hφ0
   have hf1 : IntervalIntegrable (fun u : ℝ => t • h2 u) volume 0 t :=
-    (continuous_const.smul hc2).intervalIntegrable 0 t
+    (hc2.const_smul t).intervalIntegrable 0 t
   have hf2 : IntervalIntegrable (fun u : ℝ => u • h2 u) volume 0 t :=
     (continuous_id.smul hc2).intervalIntegrable 0 t
   have hSplit : ∫ u in (0 : ℝ)..t, (t - u) • h2 u = t • g₁ t - g₂ t := by
@@ -453,7 +453,6 @@ private lemma radial_zero_of_scale_deriv_eq_zero {R R' : ℝ → Plane}
           (hψ_deriv τ hτ.1.ne').differentiableAt]
         apply ContinuousLinearMap.ext
         intro s
-        simp only [ContinuousLinearMap.zero_apply]
         rw [(hψ_deriv τ hτ.1.ne').hasFDerivAt.fderiv]
         have hz : ((τ ^ 2)⁻¹ • (τ • R' τ - R τ)) = 0 := by
           rw [hScale τ ⟨by linarith [hτ.1], hτ.2⟩ hτ.1.ne', smul_zero]
@@ -487,7 +486,6 @@ private lemma radial_zero_of_scale_deriv_eq_zero {R R' : ℝ → Plane}
           (hψ_deriv τ hτ.2.ne).differentiableAt]
         apply ContinuousLinearMap.ext
         intro s
-        simp only [ContinuousLinearMap.zero_apply]
         rw [(hψ_deriv τ hτ.2.ne).hasFDerivAt.fderiv]
         have hz : ((τ ^ 2)⁻¹ • (τ • R' τ - R τ)) = 0 := by
           rw [hScale τ ⟨hτ.1, by linarith [hτ.2]⟩ hτ.2.ne, smul_zero]
@@ -571,7 +569,7 @@ lemma dilation_ode_iff_second_deriv {κ : ℝ} (_hκ : κ ≠ 0) (a u : Plane)
   have hW_deriv : ∀ τ : ℝ, HasDerivAt W (W' τ) τ := fun τ => by
     have h1' : HasDerivAt (fun s => a + s • u) u τ := by
       simpa using ((hasDerivAt_id τ).smul_const u).const_add a
-    simpa [W, W'] using h1'.add (hasDerivAt_w2Ext f τ)
+    simpa [W, W'] using h1'.fun_add (hasDerivAt_w2Ext f τ)
   have hW'_deriv : ∀ τ : ℝ, HasDerivAt W' (f (clamp1 τ)) τ := fun τ => by
     simpa [W'] using (hasDerivAt_w1Ext f τ).const_add u
   have hG₁ : ContDiff ℝ 1 Gtilde := hGtilde.of_le (by norm_num)
@@ -610,8 +608,8 @@ lemma dilation_ode_iff_second_deriv {κ : ℝ} (_hκ : κ ≠ 0) (a u : Plane)
     have hkt : HasDerivAt (fun τ => κ * τ) κ t := by simpa using (hasDerivAt_id t).const_mul κ
     have hK := hkt.smul (hasDerivAt_w1Ext f t)
     have hhsub : HasDerivAt (fun τ => h τ - h 0 - τ • h1 0) (h1 t - h1 0) t := by
-      convert ((hh1 t).sub_const (h 0)).sub ((hasDerivAt_id t).smul_const (h1 0)) using 1
-      simp
+      have hSub := ((hh1 t).sub_const (h 0)).fun_sub ((hasDerivAt_id t).smul_const (h1 0))
+      rwa [one_smul] at hSub
     have hg1 : ∫ u in (0 : ℝ)..t, h2 u = h1 t - h1 0 :=
       intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ => hh2 u)
         (hc2.intervalIntegrable 0 t)
@@ -626,7 +624,7 @@ lemma dilation_ode_iff_second_deriv {κ : ℝ} (_hκ : κ ≠ 0) (a u : Plane)
     intro t ht
     rw [hR_int t]
     have hf1 : IntervalIntegrable (fun u : ℝ => t • h2 u) volume 0 t :=
-      (continuous_const.smul hc2).intervalIntegrable 0 t
+      (hc2.const_smul t).intervalIntegrable 0 t
     have hf2 : IntervalIntegrable (fun u : ℝ => u • h2 u) volume 0 t :=
       (continuous_id.smul hc2).intervalIntegrable 0 t
     have hCon : ∫ u in (0 : ℝ)..t, (t - u) • h2 u =
@@ -659,7 +657,7 @@ lemma dilation_ode_iff_second_deriv {κ : ℝ} (_hκ : κ ≠ 0) (a u : Plane)
       rw [hDeriv0, hR0 τ (Ioo_subset_Icc_self hτ), smul_zero, sub_zero] at hSc
       exact sub_eq_zero.mp ((smul_eq_zero.mp hSc.symm).resolve_left (pow_ne_zero 2 hτ0))
     have hContL : Continuous (fun τ : ℝ => κ • f (clamp1 τ)) :=
-      continuous_const.smul (f.continuous.comp continuous_clamp1)
+      (f.continuous.comp continuous_clamp1).const_smul κ
     have hContR : Continuous (fun τ : ℝ => ∫ θ in (0 : ℝ)..1, θ • h2 (θ * τ)) := by
       have hU : Continuous (Function.uncurry fun (τ : ℝ) (θ : ℝ) => θ • h2 (θ * τ)) :=
         continuous_snd.smul (hc2.comp (continuous_snd.mul continuous_fst))
@@ -682,9 +680,9 @@ lemma dilation_ode_iff_second_deriv {κ : ℝ} (_hκ : κ ≠ 0) (a u : Plane)
         push_cast
         linarith [show (0 : ℝ) ≤ n from Nat.cast_nonneg n]
       by_cases ht0 : t.1 = 0
-      · simp only [seq, if_pos ht0]
+      · simp only [seq, ht0, ↓reduceIte]
         exact ⟨⟨by linarith, hinv_lt⟩, hinv_pos.ne'⟩
-      · simp only [seq, if_neg ht0]
+      · simp only [seq, ht0, ↓reduceIte]
         have hfac0 : (0 : ℝ) < 1 - (1 : ℝ) / ↑(n + 2) := sub_pos.mpr hinv_lt
         have hfac1 : (1 : ℝ) - (1 : ℝ) / ↑(n + 2) < 1 := sub_lt_self 1 hinv_pos
         have ht1 := t.2.1
@@ -752,10 +750,8 @@ lemma localInverse_contDiffOn_of_contDiff {E : Type*} [NormedAddCommGroup E] [No
       (∀ z ∈ ball (Φ x₀) δS, Φ (Ψ z) = z) ∧
       ContDiffOn ℝ ∞ Ψ (ball (Φ x₀) δS) ∧
       Ψ (Φ x₀) = x₀ := by
-  have hΦ_strict : HasStrictFDerivAt Φ (Φ' : E →L[ℝ] E) x₀ := by
-    have hS := (hΦ_smooth.contDiffAt (x := x₀)).hasStrictFDerivAt (n := ∞) (by simp)
-    rw [hΦ_fderiv.fderiv] at hS
-    exact hS
+  have hΦ_strict : HasStrictFDerivAt Φ (Φ' : E →L[ℝ] E) x₀ :=
+    (hΦ_smooth.contDiffAt (x := x₀)).hasStrictFDerivAt (n := ∞) hΦ_fderiv (by norm_num)
   let homeo := hΦ_strict.toOpenPartialHomeomorph Φ
   let Ψ : E → E := homeo.symm
   have hPsi_eq : Ψ = hΦ_strict.localInverse Φ Φ' x₀ := rfl
@@ -780,7 +776,7 @@ lemma localInverse_contDiffOn_of_contDiff {E : Type*} [NormedAddCommGroup E] [No
       ball_mem_nhds _ zero_lt_one
     refine Filter.mem_of_superset (hFderiv_cont.preimage_mem_nhds hBall) ?_
     intro x hx
-    rw [mem_setOf_eq]
+    rw [mem_ofPred_eq]
     rw [mem_preimage, mem_ball, dist_eq_norm, hId_sub_zero, sub_zero] at hx
     exact hx
   rcases Metric.mem_nhds_iff.mp hSmall_deriv with ⟨δ_inv, hδ_inv_pos, hδ_inv_ball⟩
@@ -823,10 +819,8 @@ lemma localInverse_contDiffOn_of_contDiff {E : Type*} [NormedAddCommGroup E] [No
     have hΦ_fd_y : HasFDerivAt Φ (Φ'_y : E →L[ℝ] E) y := by
       rw [hΦ'_y_coe]
       exact (hΦ_at_y.differentiableAt (by simp)).hasFDerivAt
-    have hΦ_st_y : HasStrictFDerivAt Φ (Φ'_y : E →L[ℝ] E) y := by
-      have hS := hΦ_at_y.hasStrictFDerivAt (n := ∞) (by simp)
-      rw [hΦ_fd_y.fderiv] at hS
-      exact hS
+    have hΦ_st_y : HasStrictFDerivAt Φ (Φ'_y : E →L[ℝ] E) y :=
+      hΦ_at_y.hasStrictFDerivAt (n := ∞) hΦ_fd_y (by norm_num)
     let Ψ_y := hΦ_at_y.localInverse hΦ_fd_y (by simp)
     have hΨ_y_cd : ContDiffAt ℝ ∞ Ψ_y z := by
       simpa [hΦy_eq] using hΦ_at_y.to_localInverse hΦ_fd_y (by simp)
@@ -905,11 +899,11 @@ private lemma fderiv_quad_piece_zero {X : Type*} [NormedAddCommGroup X] [NormedS
   have hPair_fd := (c₁.comp W'Map).hasFDerivAt.prodMk hInner_fd
   have hOuter := (isBoundedBilinearMap_smulPathBilin.hasFDerivAt
     (c₁ (W'Map x₀), smulPathBilin (c₂ (W'Map x₀), Bij.comp (WMap x₀)))).comp x₀ hPair_fd
-  convert hOuter using 1
+  refine hOuter.congr_fderiv ?_
   ext v t : 2
   have hc1 : c₁ (W'Map x₀) = 0 := by simp [hx₀]
   have hc2 : c₂ (W'Map x₀) = 0 := by simp [hx₀]
-  simp [hc1, hc2, isBoundedBilinearMap_smulPathBilin.deriv_apply]
+  simp [isBoundedBilinearMap_smulPathBilin.deriv_apply, hc1, hc2]
 
 private lemma dilation_linear_equiv {κ : ℝ} (hκ : 0 < κ) (L₀ : Plane →L[ℝ] Plane)
     (hL₀_norm : ‖L₀‖ ≤ κ) :
@@ -951,8 +945,8 @@ private lemma dilation_linear_equiv {κ : ℝ} (hκ : 0 < κ) (L₀ : Plane →L
       map_smul' := fun c f => by simp [smul_comm κ c]
       left_inv := fun f => by simp [smul_smul, hκ.ne']
       right_inv := fun f => by simp [smul_smul, hκ.ne']
-      continuous_toFun := continuous_const.smul L_sub.continuous
-      continuous_invFun := continuous_const.smul L_sub.symm.continuous }, ?_⟩
+      continuous_toFun := L_sub.continuous.const_smul κ
+      continuous_invFun := L_sub.symm.continuous.const_smul κ⁻¹ }, ?_⟩
   ext f t : 2
   have hunit : (unit1K : Path2 →L[ℝ] Path2) f = f - K f := by
     change (1 - K) f = f - K f
@@ -960,8 +954,7 @@ private lemma dilation_linear_equiv {κ : ℝ} (hκ : 0 < κ) (L₀ : Plane →L
   have hLsub_coe : L_sub f = (unit1K : Path2 →L[ℝ] Path2) f := rfl
   change (κ • L_sub f) t = (κ • f - Avg (opL₀ f)) t
   rw [hLsub_coe, hunit]
-  simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, smul_sub, K,
-    ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply]
+  simp only [sub_apply, smul_apply, smul_sub, K, ContinuousLinearMap.comp_apply]
   rw [smul_smul, mul_inv_cancel₀ hκ.ne', one_smul]
 
 private lemma fderiv_eval_piece {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -992,10 +985,9 @@ private lemma fderiv_eval_piece {X : Type*} [NormedAddCommGroup X] [NormedSpace 
     have hpx : pF (x - x₀) = pF x := by simp [map_sub, hp0]
     have ht := congrArg (fun p : Path2 => p t) (hOp x)
     simp only [evalPathBilin_apply] at ht
-    simp only [ContinuousMap.sub_apply, evalPathBilin_apply, ContinuousLinearMap.comp_apply,
-      hp0, ContinuousMap.zero_apply, ContinuousLinearMap.map_zero, sub_zero, hpx]
+    simp only [sub_apply, evalPathBilin_apply, ContinuousLinearMap.comp_apply,
+      hp0, zero_apply, ContinuousLinearMap.map_zero, sub_zero, hpx]
     rw [← ht]
-    simp
   rw [hSub]
   have hBound : ‖evalPathBilin (A x - A x₀, pF x)‖ ≤ ‖A x - A x₀‖ * ‖pF x‖ := by
     refine (ContinuousMap.norm_le (evalPathBilin (A x - A x₀, pF x))
@@ -1068,7 +1060,7 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
     change w.1 • (w.1 • L e₁ e₁) + w.1 • (w.2 • L e₁ e₂) +
         w.2 • (w.1 • L e₂ e₁) + w.2 • (w.2 • L e₂ e₂) = L w w
     rw [hw]
-    simp only [map_add, map_smul, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply]
+    simp only [map_add, map_smul, add_apply, smul_apply]
     ext <;> simp [smul_eq_mul] <;> ring
   have hB₁₁_cd : ContDiff ℝ ∞ q₁₁ := smooth_quad_piece (hBij_cd e₁ e₁) WMap W'Map coord1Path coord1Path
   have hB₁₂_cd : ContDiff ℝ ∞ q₁₂ := smooth_quad_piece (hBij_cd e₁ e₂) WMap W'Map coord1Path coord2Path
@@ -1351,7 +1343,7 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
       exact (contDiff_succ_iff_deriv.mp hwTilde_cd).2.2
     let fTilde : Path2 :=
       ⟨fun τ => deriv (deriv wTilde) τ.1,
-        (hC1.continuous_deriv (by simp)).comp continuous_subtype_val⟩
+        (hC1.continuous_deriv (by simp)).comp continuous_subtypeVal⟩
     have hf_lt : ‖fTilde‖ < r_w := by
       obtain ⟨t0, _, ht0⟩ := (isCompact_univ : IsCompact (univ : Set I1Set)).exists_isMaxOn
         ⟨⟨0, zero_mem_I1Set⟩, mem_univ _⟩ (continuous_norm.comp fTilde.continuous).continuousOn
@@ -1387,9 +1379,9 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
         (κ * τ) • deriv W τ = G (W τ) - G a + τ • (κ • u - fderiv ℝ G a u) := by
       intro τ hτ
       have hd1 : HasDerivAt (fun r => a + r • u + w2Ext fTilde r) (u + w1Ext fTilde τ) τ := by
-        simpa using (((hasDerivAt_id τ).smul_const u).const_add a).add (hasDerivAt_w2Ext fTilde τ)
+        simpa using (((hasDerivAt_id τ).smul_const u).const_add a).fun_add (hasDerivAt_w2Ext fTilde τ)
       have hd2 : HasDerivAt (fun r => a + r • u + wTilde r) (u + deriv wTilde τ) τ := by
-        simpa using (((hasDerivAt_id τ).smul_const u).const_add a).add
+        simpa using (((hasDerivAt_id τ).smul_const u).const_add a).fun_add
           ((hwTilde_cd.of_le (m := 1) (by decide)).differentiable (by decide) τ).hasDerivAt
       dsimp only
       rw [hw_eq τ hτ, hd1.deriv, h1 τ hτ, ← hd2.deriv]
@@ -1405,9 +1397,11 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
     have hws0 : w_scaled 0 = 0 := by simp [w_scaled, wSol]
     have hws_deriv : ∀ τ : ℝ, deriv w_scaled τ = l • deriv (wSol a u) (l * τ) := by
       intro τ
-      have hd := (hasDerivAt_w2Ext (fSol (a, u)) (l * τ)).scomp τ
-        (by simpa using (hasDerivAt_id τ).const_mul l)
-      simpa [w_scaled, wSol, deriv_w2Ext, smul_comm l] using hd.deriv
+      have hd : HasDerivAt (fun s => w2Ext (fSol (a, u)) (l * s))
+          (l • w1Ext (fSol (a, u)) (l * τ)) τ :=
+        (hasDerivAt_w2Ext (fSol (a, u)) (l * τ)).scomp τ
+          (by simpa using (hasDerivAt_id τ).const_mul l)
+      simpa [w_scaled, wSol, deriv_w2Ext] using hd.deriv
     have hws'0 : deriv w_scaled 0 = 0 := by
       rw [hws_deriv 0, mul_zero]
       simp [wSol]
@@ -1418,10 +1412,11 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
         dsimp [wSol]
         rw [deriv_w2Ext]
       rw [hd1]
-      have hd2 := ((hasDerivAt_w1Ext (fSol (a, u)) (l * τ)).scomp τ
-        (by simpa using (hasDerivAt_id τ).const_mul l)).const_smul l
-      convert hd2.deriv using 1
-      rw [smul_smul, pow_two]
+      have hd2 : HasDerivAt (fun s => l • w1Ext (fSol (a, u)) (l * s))
+          (l • (l • fSol (a, u) (clamp1 (l * τ)))) τ :=
+        ((hasDerivAt_w1Ext (fSol (a, u)) (l * τ)).scomp τ
+          (by simpa using (hasDerivAt_id τ).const_mul l)).const_smul l
+      rw [hd2.deriv, smul_smul, pow_two]
     have hws_norm : ∀ τ ∈ I1Set, ‖deriv (deriv w_scaled) τ‖ < r_w := by
       intro τ _
       rw [hws_d2 τ, norm_smul, Real.norm_of_nonneg (sq_nonneg l)]
@@ -1456,11 +1451,11 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
           l • deriv (fun s => a + s • u + wSol a u s) (l * τ) := by
         have hdA : HasDerivAt (fun s => a + s • (l • u) + w_scaled s)
             (l • u + deriv w_scaled τ) τ := by
-          simpa using (((hasDerivAt_id τ).smul_const (l • u)).const_add a).add
+          simpa using (((hasDerivAt_id τ).smul_const (l • u)).const_add a).fun_add
             ((hws_cd.of_le (m := 1) (by decide)).differentiable (by decide) τ).hasDerivAt
         have hdB : HasDerivAt (fun s => a + s • u + wSol a u s)
             (u + deriv (wSol a u) (l * τ)) (l * τ) := by
-          simpa [wSol, deriv_w2Ext] using (((hasDerivAt_id (l * τ)).smul_const u).const_add a).add
+          simpa [wSol, deriv_w2Ext] using (((hasDerivAt_id (l * τ)).smul_const u).const_add a).fun_add
             (hasDerivAt_w2Ext (fSol (a, u)) (l * τ))
         rw [hdA.deriv, hdB.deriv, hws_deriv τ, smul_add]
       change (κ * τ) • deriv (fun s => a + s • (l • u) + w_scaled s) τ =
@@ -1474,7 +1469,7 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
       exact (contDiff_succ_iff_deriv.mp hws_cd).2.2
     let f_scaled : Path2 :=
       ⟨fun τ => deriv (deriv w_scaled) τ.1,
-        (hC1.continuous_deriv (by simp)).comp continuous_subtype_val⟩
+        (hC1.continuous_deriv (by simp)).comp continuous_subtypeVal⟩
     have hf_sc_norm : ‖f_scaled‖ < r_w := by
       obtain ⟨t0, _, ht0⟩ := (isCompact_univ : IsCompact (univ : Set I1Set)).exists_isMaxOn
         ⟨⟨0, zero_mem_I1Set⟩, mem_univ _⟩ (continuous_norm.comp f_scaled.continuous).continuousOn
@@ -1510,11 +1505,11 @@ lemma lemma13_dilation_diagonal {G : Plane → Plane} {e : Plane} {κ : ℝ}
       intro τ hτ
       have hd1 : HasDerivAt (fun r => a + r • (l • u) + w2Ext f_scaled r)
           (l • u + w1Ext f_scaled τ) τ := by
-        simpa using (((hasDerivAt_id τ).smul_const (l • u)).const_add a).add
+        simpa using (((hasDerivAt_id τ).smul_const (l • u)).const_add a).fun_add
           (hasDerivAt_w2Ext f_scaled τ)
       have hd2 : HasDerivAt (fun r => a + r • (l • u) + w_scaled r)
           (l • u + deriv w_scaled τ) τ := by
-        simpa using (((hasDerivAt_id τ).smul_const (l • u)).const_add a).add
+        simpa using (((hasDerivAt_id τ).smul_const (l • u)).const_add a).fun_add
           ((hws_cd.of_le (m := 1) (by decide)).differentiable (by decide) τ).hasDerivAt
       dsimp only
       rw [hw_sc_eq τ hτ, hd1.deriv, h1_sc τ hτ, ← hd2.deriv]
@@ -1647,7 +1642,6 @@ theorem lemma13_dilation_general {G : Plane → Plane} {e : Plane} {κ : ℝ}
   · intro a ha u hu
     exact (T : Plane →L[ℝ] Plane).contDiff.comp (solHat.contDiff_t _ (hMap_a a ha) _ (hMap_u u hu))
   · intro a ha u hu
-    dsimp
     rw [solHat.init_zero _ (hMap_a a ha) _ (hMap_u u hu), map_zero]
   · intro a ha u hu
     have hcd1 : ContDiff ℝ 1 (solHat.w (T.symm a) (T.symm u)) :=
@@ -1784,7 +1778,6 @@ theorem lemma13_dilation_general {G : Plane → Plane} {e : Plane} {κ : ℝ}
   · -- dilation_symm
     intro a ha u hu l hl t ht
     have hSymm := solHat.dilation_symm _ (hMap_a a ha) _ (hMap_u u hu) l hl t ht
-    dsimp
     rw [map_smul, hSymm]
 
 end

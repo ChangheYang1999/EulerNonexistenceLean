@@ -47,7 +47,7 @@ theorem linear_analytic_majorant
   refine ⟨P,hP,B,hR.trans hRb,?_⟩
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     by_cases hn : n = 0
     · subst n
       simpa only [pow_zero,mul_one] using (le_max_left (a 0) (2*C))

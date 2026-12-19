@@ -40,8 +40,8 @@ theorem area_curl_of_local_profile {psi omega : Scalar} {p : Plane} (hp : 0 < p.
       change χ z = 0 at hz
       simp only [Ψ,η,hz,mul_zero,zero_sub,Real.smoothTransition.zero_of_nonpos (by norm_num : -(2:ℝ) ≤ 0),zero_mul]
   have hNear : ∀ᶠ q in 𝓝 (physical p), (3/4 : ℝ) < χ q :=
-    (hχ.continuous.continuousAt : ContinuousAt χ (physical p))
-      (Ioi_mem_nhds (by rw [hχOne]; norm_num))
+    (hχ.continuous.continuousAt : ContinuousAt χ (physical p)).preimage_mem_nhds
+      (Ioi_mem_nhds (a := (3/4 : ℝ)) (by rw [hχOne]; norm_num))
   have hGerm : Ψ =ᶠ[𝓝 (physical p)] psi := by
     filter_upwards [hNear] with q hq
     simp only [Ψ,η,Real.smoothTransition.one_of_one_le (show 1 ≤ 4*χ q-2 by linarith),one_mul]

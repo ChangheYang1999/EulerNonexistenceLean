@@ -64,7 +64,7 @@ theorem monotone_of_finite_positive_jumps
     fun l r ↦ hMain (N l r) l r rfl
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro l r hn hl hr hFl hFr hle
     by_cases he : ∃ t ∈ F, t ∈ Ioo l r
     · obtain ⟨t, hFt, ht⟩ := he

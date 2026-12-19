@@ -98,7 +98,7 @@ theorem physical_vacuum_wall_stream_comparison
   refine ⟨P,by rwa [hX₀] at hPA,eventually_nhdsWithin_iff.mpr ?_⟩
   have hMT : Tendsto M (𝓝 p₀) (𝓝 ((0,0) : Plane)) := by
     have H : ContinuousAt M p₀ := continuous_id.continuousAt.sub continuousAt_const
-    simpa only [ContinuousAt,M,sub_self] using H
+    simpa only [ContinuousAt,M,sub_self,Prod.mk_zero_zero] using H
   filter_upwards [hMT.eventually hPE] with p hp hs
   have hs' : 0 < e*(M p).2 := hs
   have hI : X (M p) = Y p := by
@@ -121,7 +121,7 @@ theorem physical_drift_comparison_from_stream
   have hF : AnalyticAt ℝ (first P) (Z p) :=
     ((ContinuousLinearMap.apply ℝ ℝ xBasis).analyticAt _).comp hFan
   have hH : AnalyticAt ℝ (fun q : Plane => q.2/2) (Z p) :=
-    analyticAt_snd.div analyticAt_const (by norm_num)
+    analyticAt_snd.div analyticAt_const two_ne_zero
   refine ⟨C,(analyticAt_fst.sub hS).prod (hH.add hF),?_⟩
   filter_upwards [hEq] with q hq
   have hd := hq.fderiv_eq (𝕜 := ℝ)

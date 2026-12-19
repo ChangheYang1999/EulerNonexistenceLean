@@ -71,10 +71,17 @@ theorem hasFDerivAt_postcomp {g : C(E,F)} (hg : ContDiff ℝ 1 (g : E → F))
   rw [hasFDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro ε hε
   have hPost : Continuous (fun q : C(T,E) => D.comp q) := ContinuousMap.continuous_postcomp D
-  have hSub : Continuous (fun q : C(T,E) => D.comp q - D.comp p) := hPost.sub continuous_const
   have hC : Continuous (fun q : C(T,E) => ‖D.comp q - D.comp p‖) := by
-    simpa only [dist_zero_right] using hSub.dist (continuous_const : Continuous (fun _ : C(T,E) =>
-      (0 : C(T,E →L[ℝ] F))))
+    have hdist : Continuous (fun q : C(T,E) => dist (D.comp q) (D.comp p)) :=
+      hPost.dist continuous_const
+    refine hdist.congr fun q => ?_
+    change dist (BoundedContinuousFunction.mkOfCompact (D.comp q))
+      (BoundedContinuousFunction.mkOfCompact (D.comp p)) =
+      ‖BoundedContinuousFunction.mkOfCompact (D.comp q) -
+        BoundedContinuousFunction.mkOfCompact (D.comp p)‖
+    exact dist_eq_norm
+      (BoundedContinuousFunction.mkOfCompact (D.comp q))
+      (BoundedContinuousFunction.mkOfCompact (D.comp p))
   have hZ : ‖D.comp p - D.comp p‖ = 0 := by
     rw [sub_self]
     change dist (0 : C(T,E →L[ℝ] F)) 0 = 0
@@ -106,7 +113,7 @@ theorem hasFDerivAt_postcomp {g : C(E,F)} (hg : ContDiff ℝ 1 (g : E → F))
     dsimp [A]
     rw [map_sub]
     abel
-  simpa only [he,ContinuousMap.sub_apply,ContinuousMap.comp_apply,pathOperator_apply] using hErr
+  simpa only [he,sub_apply,ContinuousMap.comp_apply,pathOperator_apply] using hErr
 
 /-- The actual vector field superposition retains every prescribed finite
 order of spatial differentiability in the uniform path norm. -/

@@ -16,7 +16,7 @@ theorem segment_has_endpoint_deriv (A : Segment) {t : ℝ} (ht : t ∈ Icc A.lo 
     HasDerivWithinAt A.path (A.rate t) (Icc A.lo A.hi) t := by
   let clamp := fun s : ℝ ↦ (projIcc A.lo A.hi A.strict.le s : ℝ)
   let R := A.rate ∘ clamp
-  have hClamp : Continuous clamp := continuous_subtype_val.comp continuous_projIcc
+  have hClamp : Continuous clamp := continuous_subtypeVal.comp continuous_projIcc
   have hR : Continuous R := A.rate_continuous.comp_continuous hClamp (fun s ↦
     (projIcc A.lo A.hi A.strict.le s).2)
   have hEq (s : ℝ) (hs : s ∈ Icc A.lo A.hi) : R s = A.rate s := by
@@ -68,12 +68,18 @@ theorem unit_reparametrization_with_flat_ends (A : Segment) (o : ℝ) :
   let θ := fun s : ℝ ↦ A.lo + (A.hi - A.lo) * cubic (s - o)
   let θ' := fun s : ℝ ↦ (A.hi - A.lo) * (6 * (s - o) * (1 - (s - o)))
   have hθC : Continuous θ := by unfold θ cubic; fun_prop
-  have hθ'C : Continuous θ' := by unfold θ'; fun_prop
+  have hθ'C : Continuous θ' :=
+    continuous_const.mul
+      ((continuous_const.mul (continuous_id.sub continuous_const)).mul
+        (continuous_const.sub (continuous_id.sub continuous_const)))
   have hD (s : ℝ) : HasDerivAt θ (θ' s) s := by
     have h := (hasDerivAt_id s).sub_const o
     have hpoly := (h.pow 2).mul ((h.const_mul 2).const_sub 3)
-    convert (hpoly.const_mul (A.hi - A.lo)).const_add A.lo using 1
-    simp only [id_eq, θ', mul_one, Pi.pow_apply]
+    have hraw := (hpoly.const_mul (A.hi - A.lo)).const_add A.lo
+    have hraw' : HasDerivAt θ ((A.hi - A.lo) * (↑2 * (id s - o) ^ (2 - 1) * 1 * (3 - 2 * (id s - o)) +
+        ((fun x => id x - o) ^ 2) s * -(2 * 1))) s := hraw
+    refine hraw'.congr_deriv ?_
+    simp only [θ', id_eq, mul_one, Pi.pow_apply, Nat.reduceSub, pow_one]
     ring
   have hPos : 0 < A.hi - A.lo := sub_pos.mpr A.strict
   have hMap : MapsTo θ (Icc o (o + 1)) (Icc A.lo A.hi) := by

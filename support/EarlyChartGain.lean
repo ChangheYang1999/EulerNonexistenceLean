@@ -71,7 +71,7 @@ theorem chart_factor_zero_of_characteristic {b₀ left right σ₀ ε : ℝ}
   have h := hJet s n p hpBase
   change normalJet s n (chartFactor Y F) p = _ at h
   rw [hGerm.eq_of_nhds, iteratedFDeriv_zero] at h
-  simp only [Pi.zero_apply, ContinuousMultilinearMap.zero_apply] at h
+  simp only [Pi.zero_apply, zero_apply] at h
   change weightFactor s n * rawNormal n (chartFactor Y F) p = 0 at h
   have hW : 0 < weightFactor s n := by
     unfold weightFactor

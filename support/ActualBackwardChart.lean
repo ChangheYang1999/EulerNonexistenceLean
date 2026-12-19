@@ -131,6 +131,7 @@ theorem logarithm_jet_bound {u : ℝ} (hu : 0 ≤ u) {i : ℕ}
     exact hBound v v.2
   have hEV : ‖E.comp V‖ ≤ u := by
     have hE : ‖E‖ ≤ 1 := E.opNorm_le_bound zero_le_one fun Q => by
+      change ‖Q r‖ ≤ 1 * ‖Q‖
       simpa only [one_mul] using ContinuousMap.norm_coe_le_norm Q r
     have hOne : ‖(1 : C(T,ℝ))‖ ≤ 1 := (ContinuousMap.norm_le _ zero_le_one).mpr (by intro v; simp)
     have hV : ‖V‖ ≤ u := (norm_volterra_le (R := ℝ) hu _).trans
@@ -295,7 +296,7 @@ theorem logarithm_closed_jet_bounds
       (fun j hj hj' => by
         rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]
         exact hGrowth j hj (hj'.trans hiN) t ht v hv.1)
-    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, mul_pow, ← Real.exp_nat_mul] at hCom
+    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, mul_pow, ← Real.exp_natCast_mul] at hCom
     refine hCom.trans ?_
     rw [← mul_assoc]
     have hB₀ : 0 ≤ B := zero_le_one.trans hB
@@ -343,7 +344,7 @@ theorem scaled_exp_jet_bound
         ring
       _ ≤ (A*(1+J*u))^k * Real.exp ((k : ℝ) * (ε*u)) :=
         mul_le_mul_of_nonneg_right hP (Real.exp_pos _).le
-      _ = d^k := by simp only [d,mul_pow,← Real.exp_nat_mul]
+      _ = d^k := by simp only [d,mul_pow,← Real.exp_natCast_mul]
   have hC : ∀ k ≤ i, ‖iteratedFDeriv ℝ k Real.exp (G t)‖ ≤ Real.exp (G t) := by
     intro k hk
     rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, iteratedDeriv_eq_iterate, Real.iter_deriv_exp,
@@ -353,7 +354,7 @@ theorem scaled_exp_jet_bound
   rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv] at hh
   have hEq : (fun x => Real.exp (L x)^j) = Real.exp ∘ G := by
     funext x
-    exact (Real.exp_nat_mul (L x) j).symm
+    exact (Real.exp_natCast_mul j (L x)).symm
   rw [hEq]
   refine hh.trans ?_
   have hE : Real.exp (G t) ≤ Real.exp (-(J*κ)*u) :=
@@ -364,7 +365,7 @@ theorem scaled_exp_jet_bound
     _ ≤ (i.factorial : ℝ) * Real.exp (-(J*κ)*u) * d^i := by gcongr
     _ = _ := by
       dsimp [d]
-      rw [mul_pow, mul_pow, ← Real.exp_nat_mul,
+      rw [mul_pow, mul_pow, ← Real.exp_natCast_mul,
         ← show -(J*κ)*u + (i : ℝ)*(ε*u) = ((i : ℝ)*ε - J*κ)*u by ring, Real.exp_add]
       ring
 
@@ -494,7 +495,7 @@ theorem actual_triangular_spatial_growth
         mul_le_mul (by exact_mod_cast Nat.factorial_le hk) (pow_le_pow_right₀ hE hk)
           (by positivity) (by positivity)).trans (le_max_left _ _)
       have hPoly := pow_le_pow_left₀ (show 0 ≤ 1+u by linarith) (by simpa only [add_comm] using Real.add_one_le_exp u) k
-      rw [← Real.exp_nat_mul] at hPoly
+      rw [← Real.exp_natCast_mul] at hPoly
       have hExp : Real.exp ((k : ℝ)*u) * Real.exp (((k : ℝ)*ε-κ)*u) ≤
           Real.exp ((k : ℝ)*(ε+1)*u) := by
         rw [← Real.exp_add]
@@ -506,7 +507,7 @@ theorem actual_triangular_spatial_growth
     have hPD (k : ℕ) (hk : 1 ≤ k) (hkN : k ≤ N) :
         ‖iteratedDeriv k (fun x => Φ x u) p.2‖ ≤ V * Real.exp ((k : ℝ)*(ε+1)*u) := by
       refine (hΦ k hk hkN p.2 ht u hu).trans ?_
-      rw [mul_pow,← Real.exp_nat_mul]
+      rw [mul_pow,← Real.exp_natCast_mul]
       refine mul_le_mul ((pow_le_pow_right₀ hB hkN).trans (le_max_right _ _))
         (Real.exp_le_exp.mpr ?_) (Real.exp_pos _).le (zero_le_one.trans hV)
       rw [mul_assoc]

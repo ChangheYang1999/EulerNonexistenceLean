@@ -34,7 +34,11 @@ theorem physical_area_to_radial_analyticAt {p : Plane} (hp : 0 < p.1) :
     analyticAt_real_power (mul_pos two_pos hp)
   have hR := hPow.comp (f := fun q : Plane => (2 : ℝ)*q.1) hF
   have h : AnalyticAt ℝ (fun q : Plane => radius q.1) p := by
-    simpa only [radius,Real.sqrt_eq_rpow,Function.comp_apply] using hR
+    have hEq : (fun q : Plane => radius q.1) = (fun t : ℝ => t ^ (1/2 : ℝ)) ∘ (fun q : Plane => (2 : ℝ) * q.1) := by
+      funext q
+      simp [radius, Real.sqrt_eq_rpow]
+    rw [hEq]
+    exact hR
   exact h.prod analyticAt_snd
 
 /-- An analytic regular plane wall is the image of the real axis under an
@@ -66,7 +70,8 @@ theorem holomorphic_wall_coordinate
       have hFc : HasDerivAt F (deriv F 0) ((0 : ℝ) : ℂ) := by
         simpa only [Complex.ofReal_zero] using hF.differentiableAt.hasDerivAt
       have h := HasDerivAt.scomp (g₁ := F) (h := ((↑) : ℝ → ℂ)) (0 : ℝ) hFc hReal
-      simpa only [Function.comp_apply,one_smul] using h
+      rw [one_smul] at h
+      exact h
     have hG₂ : HasDerivAt (fun t : ℝ => Complex.equivRealProdCLM.symm (γ t))
         (Complex.equivRealProdCLM.symm (deriv γ 0)) 0 :=
       Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt
@@ -91,8 +96,11 @@ theorem gauge_wall_trace_analytic
   have hR : AnalyticAt ℝ R 0 := analyticAt_fst.comp hP
   have hRpos : 0 < R 0 := radius_pos hPos
   have hSqrt : AnalyticAt ℝ (fun t => Real.sqrt (R t)) 0 := by
-    simpa only [Real.sqrt_eq_rpow,Function.comp_apply] using
-      (analyticAt_real_power (a := 1/2) hRpos).comp hR
+    have hEq : (fun t => Real.sqrt (R t)) = (fun t : ℝ => t ^ (1/2 : ℝ)) ∘ R := by
+      funext t
+      exact Real.sqrt_eq_rpow (R t)
+    rw [hEq]
+    exact (analyticAt_real_power (a := 1/2) hRpos).comp hR
   have hQ := hD.div hSqrt (Real.sqrt_pos.2 hRpos).ne'
   have hSide : ∀ᶠ t : ℝ in 𝓝 0, 0 < (γ t).1 :=
     continuousAt_const.eventually_lt (continuous_fst.continuousAt.comp hγ.continuousAt) hPos
@@ -148,9 +156,13 @@ theorem laplacian_analyticAt {g : ℂ → ℝ} {p : ℂ} (hg : AnalyticAt ℝ g 
     let K := M.comp L
     change AnalyticAt ℝ (K ∘ fderiv ℝ (fderiv ℝ g)) p
     exact (K.analyticAt (fderiv ℝ (fderiv ℝ g) p)).comp hD
-  rw [laplacian_eq_iteratedFDeriv_complexPlane]
-  simpa only [iteratedFDeriv_two_apply,Fin.isValue,Matrix.cons_val_zero,
-    Matrix.cons_val_one,Matrix.cons_val_fin_one] using (h 1).add (h I)
+  have hEq : (Δ g) = (fun z => fderiv ℝ (fderiv ℝ g) z 1 1) + (fun z => fderiv ℝ (fderiv ℝ g) z I I) := by
+    funext z
+    rw [laplacian_eq_iteratedFDeriv_complexPlane]
+    simp only [iteratedFDeriv_two_apply,Fin.isValue,Matrix.cons_val_zero,
+      Matrix.cons_val_one,Matrix.cons_val_fin_one,Pi.add_apply]
+  rw [hEq]
+  exact (h 1).add (h I)
 
 theorem analytic_flat_edge_source {a g : ℂ → ℝ} {p : ℂ}
     (ha : AnalyticAt ℝ a p) (hg : AnalyticAt ℝ g p) :
@@ -185,7 +197,7 @@ theorem actual_vacuum_schrodinger_in_conformal_chart
   have hV : AnalyticAt ℝ V (F p) := by
     have hD : AnalyticAt ℝ (fun z : ℂ => 4*z.re^2) (F p) :=
       analyticAt_const.mul ((Complex.reCLM.analyticAt _).pow 2)
-    exact analyticAt_const.div hD (by positivity)
+    exact analyticAt_const.div hD (mul_pos (by norm_num : (0 : ℝ) < 4) (pow_pos hPos 2)).ne'
   exact laplacian_zero_edge_reduction hF hu hΔ hg hV
 
 /-- A regular analytic physical wall supplies an actual holomorphic straight

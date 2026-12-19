@@ -130,7 +130,8 @@ theorem weighted_kernel_normal_derivative
   have hb : HasDerivAt (fun x : ℝ => beta * x) beta b := by
     simpa using (hasDerivAt_id b).const_mul beta
   have hcomp := (hG.scomp b hb).const_smul (beta ^ j)
-  simpa only [Function.comp_def, smul_smul, pow_succ] using hK.clm_apply hcomp
+  exact (hK.clm_apply hcomp).congr_deriv (by
+    simp only [Function.comp_def, Pi.smul_apply, smul_smul, pow_succ])
 
 omit [CompleteSpace E] in
 /-- Given the convergent variation-of-constants representation at order
@@ -212,8 +213,8 @@ private theorem affine_normal_succ
       (beta ^ (j + 1) • iteratedDeriv (j + 1) g (beta * b)) b := by
   have hScale : HasDerivAt (fun x : ℝ => beta * x) beta b := by
     simpa using (hasDerivAt_id b).const_mul beta
-  simpa only [Function.comp_def, smul_smul, pow_succ, iteratedDeriv_succ] using
-    (hg.hasDerivAt.scomp b hScale).const_smul (beta ^ j)
+  exact ((hg.hasDerivAt.scomp b hScale).const_smul (beta ^ j)).congr_deriv (by
+    simp only [smul_smul, pow_succ, iteratedDeriv_succ])
 
 omit [CompleteSpace E] in
 /-- Once the finite normal orders exist, differentiating the finite-time
@@ -278,7 +279,7 @@ private theorem weighted_integrand_bound
         (mul_le_mul hK hPow (pow_nonneg hbeta.1 _) (by positivity))
         hG (norm_nonneg _) (by positivity)
     _ = _ := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       calc
         _ = A * C * (Real.exp (M * u) * Real.exp ((j : ℝ) * (-kappa * u))) := by ring
         _ = _ := by
@@ -559,7 +560,7 @@ theorem iterated_composition_exponential_bound
     ‖iteratedFDeriv ℝ n (g ∘ p) x‖ ≤ (n.factorial : ℝ) * C * A ^ n *
       Real.exp ((n : ℝ) * D * u) := by
   have he (i : ℕ) : (A * Real.exp (D * u)) ^ i = A ^ i * Real.exp ((i : ℝ) * D * u) := by
-    rw [mul_pow, ← Real.exp_nat_mul, mul_assoc (i : ℝ)]
+    rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc (i : ℝ)]
   have h := norm_iteratedFDeriv_comp_le hg hp le_rfl x hG
     (fun i hi hin => (hP i hi hin).trans_eq (he i).symm)
   rw [he n] at h
@@ -612,26 +613,26 @@ private theorem extend_rectangular_jet
   let V' i l := if i ≤ j then V i l else W 1 l
   refine ⟨V', ?_, ?_, ?_, ?_⟩
   · intro p hp
-    simpa only [V', if_pos (Nat.zero_le _)] using hV.value hp
+    simpa only [V', ite_eq_left (Nat.zero_le _)] using hV.value hp
   · intro i hi l hl
     by_cases hij : i ≤ j
-    · simpa only [V', if_pos hij] using hV.continuous i hij l hl
-    · simpa only [V', if_neg hij] using hW.continuous 1 le_rfl l hl
+    · simpa only [V', ite_eq_left hij] using hV.continuous i hij l hl
+    · simpa only [V', ite_eq_right hij] using hW.continuous 1 le_rfl l hl
   · intro i hi l hl p hp
     have hij : i ≤ j := Nat.lt_succ_iff.mp hi
     rcases lt_or_eq_of_le hij with hlt | heq
     · have hisucc : i + 1 ≤ j := hlt
-      simpa only [V', if_pos hij, if_pos hisucc] using hV.normalDerivative i hlt l hl p hp
+      simpa only [V', ite_eq_left hij, ite_eq_left hisucc] using hV.normalDerivative i hlt l hl p hp
     · subst i
       have hlocal : (fun b => V j l (b, p.2)) =ᶠ[𝓝 p.1] (fun b => W 0 l (b, p.2)) := by
         filter_upwards [hOpen.mem_nhds hp.1] with b hb
         exact hRep l hl ⟨hb, hp.2⟩
       have hder := (hW.normalDerivative 0 Nat.zero_lt_one l hl p hp).congr_of_eventuallyEq hlocal
-      simpa only [V', if_pos le_rfl, if_neg (Nat.not_succ_le_self j), zero_add] using hder
+      simpa only [V', ite_eq_left le_rfl, ite_eq_right (Nat.not_succ_le_self j), zero_add] using hder
   · intro i hi l hl p hp
     by_cases hij : i ≤ j
-    · simpa only [V', if_pos hij] using hV.tangentialDerivative i hij l hl p hp
-    · simpa only [V', if_neg hij] using hW.tangentialDerivative 1 le_rfl l hl p hp
+    · simpa only [V', ite_eq_left hij] using hV.tangentialDerivative i hij l hl p hp
+    · simpa only [V', ite_eq_right hij] using hW.tangentialDerivative 1 le_rfl l hl p hp
 
 omit [CompleteSpace E] in
 /-- Arbitrarily high mixed normal regularity follows from an initial
@@ -687,8 +688,11 @@ theorem log_normal_contraction_derivatives
     simpa only [J, iteratedDeriv_succ] using
       ((hf v hv).differentiable_iteratedDeriv i hlt t).hasDerivAt
   intro i hi t ht
-  simpa only [J, iteratedDeriv_zero, logNormalContraction] using
-    finite_time_iterated_deriv hu hC hD i hi ht
+  have hres := finite_time_iterated_deriv hu hC hD i hi ht
+  have heq : (fun b => ∫ v in 0..u, df (phi v b) - a) = logNormalContraction a df phi u := by
+    funext b; unfold logNormalContraction; rfl
+  rw [← heq]
+  exact hres
 
 /-- Integrating a moving-coefficient derivative with growth
 `C exp (D v)` introduces just the time factor `u`. This is used for
@@ -744,7 +748,7 @@ theorem normal_contraction_power_derivative_bound
       _ ≤ A * (1 + (j : ℝ) * u) := mul_le_mul hA (by linarith) zero_le_one (by positivity)
   have hexp : (fun t => Real.exp (L t) ^ j) = Real.exp ∘ (fun t => (j : ℝ) * L t) := by
     funext t
-    exact (Real.exp_nat_mul (L t) j).symm
+    exact (Real.exp_natCast_mul j (L t)).symm
   have hP : ∀ i, 1 ≤ i → i ≤ n →
       ‖iteratedFDeriv ℝ i (fun t => (j : ℝ) * L t) b‖ ≤
         scale ^ i * Real.exp ((i : ℝ) * ε * u) := by
@@ -845,14 +849,16 @@ theorem scalar_composition_remainder_bound
       (hg.differentiableAt (by exact_mod_cast (Nat.ne_of_gt hn))).hasDerivAt
     have hmd : HasDerivAt (fun y : ℝ => m * y) m (p x) := by
       simpa using (hasDerivAt_id (p x)).const_mul m
-    simpa only [g0, sub_self] using (hgd.sub hmd).deriv
+    have hsub := (hgd.sub hmd).deriv
+    change deriv (fun y => g y - m * y) (p x) = m - m at hsub
+    simpa only [g0, sub_self] using hsub
   have hHigher (i : ℕ) (hi : 2 ≤ i) (hin : i ≤ n) :
       iteratedDeriv i g0 (p x) = iteratedDeriv i g (p x) := by
     have hle : (i : WithTop ENat) ≤ (n : WithTop ENat) := by exact_mod_cast hin
     change iteratedDeriv i (g - fun y : ℝ => m * y) (p x) = _
     rw [iteratedDeriv_sub (hg.of_le hle) ((hlin.of_le hle).contDiffAt),
       iteratedDeriv_const_mul_field, iteratedDeriv_fun_id,
-      if_neg (by omega), if_neg (by omega), mul_zero, sub_zero]
+      ite_eq_right (by omega), ite_eq_right (by omega), mul_zero, sub_zero]
   have hComp : (g0 ∘ p) = (g ∘ p) - (fun y => m * p y) := rfl
   have hCompIter : iteratedDeriv n (g0 ∘ p) x =
       iteratedDeriv n (g ∘ p) x - m * iteratedDeriv n p x := by
@@ -872,8 +878,9 @@ theorem scalar_composition_remainder_bound
   · have hlen : 2 ≤ c.length := h2
     have hprod : (∏ i, ‖iteratedDeriv (c.partSize i) p x‖) ≤ A ^ n := by
       calc
-        _ ≤ ∏ i, A ^ c.partSize i := Finset.prod_le_prod (fun _ _ => norm_nonneg _) (fun i _ =>
-          hP (c.partSize i) (c.partSize_pos i) (ordered_partition_part_lt c hlen i))
+        _ ≤ ∏ i, A ^ c.partSize i := by
+          gcongr with i
+          exact hP (c.partSize i) (c.partSize_pos i) (ordered_partition_part_lt c hlen i)
         _ = _ := by rw [Finset.prod_pow_eq_pow_sum, sum_ordered_partition_sizes c]
     rw [norm_smul, norm_prod, hHigher c.length hlen c.length_le, mul_comm C]
     exact mul_le_mul hprod (hG c.length hlen c.length_le) (norm_nonneg _) (pow_nonneg hA _)
@@ -913,7 +920,8 @@ theorem scalar_flow_variational_derivatives
       have hm := (hJets i hi).mono
         (show Icc (b-1) (b+1) ×ˢ Icc 0 U ⊆ univ ×ˢ Ici (0 : ℝ) from
           fun _ hx => ⟨trivial, hx.2.1⟩)
-      simpa only [P, one_pow, one_mul, one_smul, iteratedDeriv_fun_neg, Function.comp_def] using hm.neg
+      exact hm.neg.congr (fun p _ => by
+        simp only [P, Pi.neg_apply, one_pow, one_mul, one_smul, iteratedDeriv_fun_neg, Function.comp_def])
     have hTransport : ∀ x ∈ Ioo (b-1) (b+1),
         phi U (1 * x) = phi 0 x - ∫ v in 0..U, P v (1 * x) := by
       intro x _
@@ -1001,7 +1009,7 @@ theorem scalar_flow_fixed_order_growth
         (fun i hi hij => hPrev i hi (Nat.lt_succ_iff.mp hij) u hu)
       have he : (Fintype.card (OrderedFinpartition j) : ℝ) * C *
           (B * Real.exp (R * u)) ^ j = Q * Real.exp (D * u) := by
-        rw [mul_pow, ← Real.exp_nat_mul, mul_assoc (j : ℝ)]
+        rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc (j : ℝ)]
         dsimp [Q, D]
         ring
       rw [he] at hRem
@@ -1044,7 +1052,7 @@ theorem scalar_flow_fixed_order_growth
         _ ≤ (A0 + Q / ε) * Real.exp ((ε + D) * u) := hGrow u hu
         _ ≤ B' ^ j * Real.exp ((j : ℝ) * ((j : ℝ) * ε * u)) :=
           mul_le_mul hBase hE (Real.exp_pos _).le (pow_nonneg (zero_le_one.trans hB') _)
-        _ = _ := by rw [mul_pow, ← Real.exp_nat_mul]
+        _ = _ := by rw [mul_pow, ← Real.exp_natCast_mul]
 
 set_option backward.isDefEq.respectTransparency false in
 omit [CompleteSpace E] in
@@ -1060,8 +1068,9 @@ private theorem contDiffAt_multilinear_evaluation
   | zero =>
     let empty : Fin 0 → E := fun i => Fin.elim0 i
     have he (y : X) : v y = empty := Subsingleton.elim _ _
-    simpa only [he] using
-      ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => E) Z empty).contDiff.contDiffAt.comp x hA)
+    have hcomp := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => E) Z empty).contDiff.contDiffAt.comp x hA
+    exact hcomp.congr_of_eventuallyEq (Eventually.of_forall fun y => by
+      simp only [Function.comp_apply, ContinuousMultilinearMap.apply_apply, he])
   | succ n ih =>
     let curryEquiv := continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) Z
     let curl : ContinuousMultilinearMap ℝ (fun _ : Fin (n + 1) => E) Z →L[ℝ]
@@ -1131,9 +1140,9 @@ theorem nonlinear_normal_derivative
     apply Finset.sum_congr rfl
     intro c _
     by_cases h : 2 ≤ c.length
-    · rw [if_pos h, hHigh c.length h c.length_le]
+    · rw [ite_eq_left h, hHigh c.length h c.length_le]
     · have hLen : c.length = 1 := by have hpos := c.length_pos hn; omega
-      rw [if_neg h]
+      rw [ite_eq_right h]
       have hzero : iteratedFDeriv ℝ c.length B0 (Y b) = 0 := by
         rw [hLen]
         ext v
@@ -1172,7 +1181,7 @@ theorem proper_part_variation_contDiff
   apply ContDiffAt.sum
   intro c _
   by_cases h : 2 ≤ c.length
-  · simp only [if_pos h]
+  · simp only [ite_eq_left h]
     have hn1 : 1 ≤ n := by linarith [c.length_le]
     have hY1 : ContDiffAt ℝ 1 Y b := hY.contDiffAt.of_le (by exact_mod_cast hn1)
     have hOuter : ContDiffAt ℝ 1 (fun x => iteratedFDeriv ℝ c.length B (Y x)) b :=
@@ -1185,10 +1194,10 @@ theorem proper_part_variation_contDiff
     have hI := hY.iteratedFDeriv_right
       (show (1 : WithTop ENat) + c.partSize i ≤ (n : WithTop ENat) by
         exact_mod_cast (show 1 + c.partSize i ≤ n by omega))
-    simpa only [iteratedDeriv_eq_iteratedFDeriv] using
-      ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin (c.partSize i) => ℝ) E
-        (fun _ => (1 : ℝ))).contDiff.comp hI).contDiffAt
-  · simpa only [if_neg h] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => (0 : Z)) b)
+    exact ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin (c.partSize i) => ℝ) E
+        (fun _ => (1 : ℝ))).contDiff.comp hI).contDiffAt.congr_of_eventuallyEq (Eventually.of_forall fun _ => by
+          simp only [Function.comp_apply, ContinuousMultilinearMap.apply_apply, iteratedDeriv_eq_iteratedFDeriv])
+  · simpa only [ite_eq_right h] using (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℝ => (0 : Z)) b)
 
 omit [CompleteSpace E] in
 /-- The exact forced normal equation has the same top linear term.
@@ -1217,8 +1226,13 @@ theorem proper_part_source_with_forcing_contDiff
   have hR := hF.iteratedFDeriv_right
     (show (1 : WithTop ENat) + n ≤ ((n + 1 : ℕ) : WithTop ENat) by
       exact_mod_cast (show 1 + n ≤ n + 1 by omega))
-  simpa only [iteratedDeriv_eq_iteratedFDeriv] using
-    (ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => ℝ) Z
+  have hEqFun : iteratedDeriv n F =
+      (ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => ℝ) Z (fun _ => (1 : ℝ))) ∘
+        iteratedFDeriv ℝ n F := by
+    funext y
+    simp only [Function.comp_apply, ContinuousMultilinearMap.apply_apply, iteratedDeriv_eq_iteratedFDeriv]
+  rw [hEqFun]
+  exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => ℝ) Z
       (fun _ => (1 : ℝ))).contDiff.comp hR
 
 /-- FTC for the time integral of the commuted characteristic. Only a
@@ -1241,8 +1255,8 @@ theorem right_deriv_of_characteristic_integral
     rw [uIcc_of_le hv]
     exact fun w hw => (hExt_eq w hw.1).symm
   have hD : HasDerivWithinAt (fun v => W 0 - ∫ w in 0..v, Qext w) (-Q u) (Ici 0) u := by
-    simpa only [hExt_eq u hu, zero_sub] using
-      ((hasDerivAt_const u (W 0)).sub (hExt.integral_hasStrictDerivAt 0 u).hasDerivAt).hasDerivWithinAt
+    exact (((hasDerivAt_const u (W 0)).sub (hExt.integral_hasStrictDerivAt 0 u).hasDerivAt).hasDerivWithinAt).congr_deriv (by
+      simp only [hExt_eq u hu, zero_sub])
   exact hD.congr (fun v hv => hRep v hv) (hRep u hu)
 
 omit [CompleteSpace E] in

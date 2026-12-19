@@ -34,7 +34,7 @@ theorem exists_bounded_smooth_extension_on_compact
   obtain ⟨k, hk⟩ := (hSmooth.continuous_fderiv one_ne_zero).bounded_above_of_compact_support (hSupp.fderiv ℝ)
   let M : ℝ≥0 := ⟨max m 0, le_max_right _ _⟩
   let K : ℝ≥0 := ⟨max k 0, le_max_right _ _⟩
-  have hLip : LipschitzWith K g := lipschitzWith_of_nnnorm_fderiv_le
+  have hLip : LipschitzWith K g := lipschitzWith_of_nnNorm_fderiv_le
     (hSmooth.differentiable one_ne_zero) (fun x ↦ NNReal.coe_le_coe.mp ((hk x).trans (le_max_left _ _)))
   refine ⟨g, K, M, hSmooth, hLip, fun x ↦ (hm x).trans (le_max_left _ _), ?_⟩
   intro x hx
@@ -78,9 +78,8 @@ theorem exists_smooth_cap_flow_with_compact_germ
   intro x hx T hT
   obtain ⟨η, hη0, hη⟩ := hPaths x hx
   let Ψ := fun t : ℝ ↦ Φ x (-t)
-  have hD (t : ℝ) : HasDerivAt Ψ (-g (Ψ t)) t := by
-    simpa only [Ψ, Function.comp_apply, id_eq, neg_smul, one_smul] using
-      (hODE x (-t)).scomp t ((hasDerivAt_id t).neg)
+  have hD (t : ℝ) : HasDerivAt Ψ (-g (Ψ t)) t :=
+    ((hODE x (-t)).scomp t (hasDerivAt_neg t)).congr_deriv (by simp [Ψ])
   have hηD (t : ℝ) (ht : 0 ≤ t) : HasDerivAt η (-g (η t)) t := by
     rw [(hGerm (η t) (subset_closure (hη t ht).1)).self_of_nhds]
     exact (hη t ht).2
@@ -143,9 +142,8 @@ theorem SmoothCapFlow.backward_determinant
   let Ψ := fun x t ↦ F.flow x (-t)
   let g := -F.field
   have h0 (x : Plane) : Ψ x 0 = x := by simp [Ψ, F.at_zero]
-  have hODE (x : Plane) (t : ℝ) : HasDerivAt (Ψ x) (g (Ψ x t)) t := by
-    simpa only [Ψ, g, Pi.neg_apply, Function.comp_apply, id_eq, neg_smul, one_smul] using
-      (F.ode x (-t)).scomp t ((hasDerivAt_id t).neg)
+  have hODE (x : Plane) (t : ℝ) : HasDerivAt (Ψ x) (g (Ψ x t)) t :=
+    ((F.ode x (-t)).scomp t (hasDerivAt_neg t)).congr_deriv (by simp [Ψ, g])
   have hAdd (x : Plane) (t s : ℝ) : Ψ x (t + s) = Ψ (Ψ x t) s := by
     simpa only [Ψ, neg_add] using F.add_time x (-t) (-s)
   have hRev (t : ℝ) (ht : t ∈ Icc 0 T) : Flow.divergence (fderiv ℝ g (Ψ x t)) = -(3 / 2 : ℝ) := by
@@ -154,9 +152,12 @@ theorem SmoothCapFlow.backward_determinant
       (F.germ (Ψ x t) (subset_closure hs)).fderiv_eq
     change Flow.divergence (fderiv ℝ (-F.field) (Ψ x t)) = -(3 / 2 : ℝ)
     rw [fderiv_neg, hEq]
-    rw [show Flow.divergence (-(fderiv ℝ B (Ψ x t))) = -Flow.divergence (fderiv ℝ B (Ψ x t)) by
-      simp only [Flow.divergence, ContinuousLinearMap.neg_apply, Prod.fst_neg, Prod.snd_neg, neg_add]]
-    rw [hDiv _ hs]
+    have hNegDiv (M : Flow.End) : Flow.divergence (-M) = -Flow.divergence M := by
+      simp only [Flow.divergence, neg_add]
+      change (-M xBasis).1 + (-M zBasis).2 = -(M xBasis).1 + -(M zBasis).2
+      rfl
+    rw [hNegDiv, hDiv _ hs]
+  change (spatialDerivative Ψ T x).det = Real.exp (-(3 / 2 : ℝ) * T)
   exact actual_spatial_determinant_of_constant_divergence F.smooth.neg F.lipschitz.neg h0 hODE hAdd hT hRev
 
 /-- Exact area contraction for every measurable set in the physical cap. -/
@@ -199,7 +200,7 @@ theorem SmoothCapFlow.forward_trapped_null
       F.backward_volume hDiv hG hGA (Nat.cast_nonneg n)
     rw [hh]
     have hPow : ENNReal.ofReal (Real.exp (-(3 / 2 : ℝ) * (n : ℝ))) = r ^ n := by
-      rw [mul_comm, Real.exp_nat_mul, ENNReal.ofReal_pow (Real.exp_pos _).le]
+      rw [mul_comm, Real.exp_natCast_mul, ENNReal.ofReal_pow (Real.exp_pos _).le]
     rw [hPow]
   apply measure_mono_null _ (Geometry.measure_forward_trapped_eq_zero volume G forward backward hR hFinite hInv hScale)
   intro x hx n

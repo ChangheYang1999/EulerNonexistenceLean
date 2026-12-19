@@ -56,7 +56,7 @@ private theorem norm_componentTerm_le {n : ℕ} (p : RPlane [×n]→L[ℝ] ℝ) 
   have hNorm : ‖p (axis ∘ s)‖ ≤ ‖p‖ := by
     simpa only [Function.comp_apply, norm_axis, Finset.prod_const_one, mul_one] using p.le_opNorm (axis ∘ s)
   have hProd : ∏ i : Fin n, ‖coordC (s i)‖ ≤ 1 :=
-    Finset.prod_le_one (fun _ _ => norm_nonneg _) (fun _ _ => norm_coordC_le _)
+    Finset.prod_le_one₀ (fun _ _ => norm_nonneg _) (fun _ _ => norm_coordC_le _)
   exact (mul_le_of_le_one_right (norm_nonneg _) hProd).trans hNorm
 
 private def extendCoeff {n : ℕ} (p : RPlane [×n]→L[ℝ] ℝ) : CPlane [×n]→L[ℂ] ℂ :=
@@ -81,7 +81,7 @@ private theorem extendCoeff_on_real {n : ℕ} (p : RPlane [×n]→L[ℝ] ℝ) (x
     simpa only [Function.comp_apply,smul_eq_mul] using
       p.map_smul_univ (fun i => coordR (s i) (x i)) (axis ∘ s)
   rw [hExpansion, Complex.ofReal_sum]
-  simp only [extendCoeff,ContinuousMultilinearMap.sum_apply,componentTerm,
+  simp only [extendCoeff,sum_apply,componentTerm,
     ContinuousMultilinearMap.compContinuousLinearMap_apply,coordC_realPair,
     ContinuousMultilinearMap.mkPiRing_apply,smul_eq_mul,Complex.ofReal_mul,Complex.ofReal_prod]
 
@@ -117,7 +117,7 @@ theorem scalar_holomorphic_germ_of_real_analytic {f : RPlane → ℝ} {x₀ : RP
   let δ : ℝ≥0 := ρ / 2
   have hδ : 0 < δ := div_pos (by exact_mod_cast hρ₀) (by norm_num)
   have hδρ : (δ : ℝ≥0∞) ≤ ρ := by
-    exact ENNReal.coe_le_coe.mpr (div_le_self (zero_le _) (by norm_num))
+    exact ENNReal.coe_le_coe.mpr (div_le_self zero_le (by norm_num))
   have hδq : (δ : ℝ≥0∞) ≤ q.radius :=
     half_radius_le_extendSeries p (hρr.trans_le hp.r_le)
   have hqpos : 0 < q.radius := (by exact_mod_cast hδ : (0 : ℝ≥0∞) < δ).trans_le hδq
@@ -131,10 +131,10 @@ theorem scalar_holomorphic_germ_of_real_analytic {f : RPlane → ℝ} {x₀ : RP
   have hv : ‖v‖ < (δ : ℝ) := by simpa only [mem_ball,dist_eq_norm] using hx
   have hv' : (‖v‖₊ : ℝ≥0∞) < δ := by exact_mod_cast hv
   have hvr : v ∈ Metric.eball (0 : RPlane) r := by
-    rw [mem_eball,edist_zero_right,enorm_eq_nnnorm]
+    rw [mem_eball,edist_zero_right,eNorm_eq_nnNorm]
     exact (hv'.trans_le hδρ).trans hρr
   have hvq : realPair v ∈ Metric.eball (0 : CPlane) q.radius := by
-    rw [mem_eball,edist_zero_right,enorm_eq_nnnorm]
+    rw [mem_eball,edist_zero_right,eNorm_eq_nnNorm]
     have hNorm : ‖realPair v‖₊ = ‖v‖₊ := NNReal.eq (norm_realPair v)
     rw [hNorm]
     exact hv'.trans_le hδq

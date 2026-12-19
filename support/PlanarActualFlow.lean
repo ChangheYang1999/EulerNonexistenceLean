@@ -19,9 +19,9 @@ def spatialDerivative (Φ : Plane → ℝ → Plane) (t : ℝ) (p : Plane) : End
   fderiv ℝ (fun x ↦ Φ x t) p
 
 private def readColumns : Plane × Plane →L[ℝ] End :=
-  ((ContinuousLinearMap.smulRightL ℝ Plane Plane (ContinuousLinearMap.fst ℝ ℝ ℝ)).comp
+  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ Plane Plane (ContinuousLinearMap.fst ℝ ℝ ℝ)).comp
     (ContinuousLinearMap.fst ℝ Plane Plane)) +
-  ((ContinuousLinearMap.smulRightL ℝ Plane Plane (ContinuousLinearMap.snd ℝ ℝ ℝ)).comp
+  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ Plane Plane (ContinuousLinearMap.snd ℝ ℝ ℝ)).comp
     (ContinuousLinearMap.snd ℝ Plane Plane))
 
 private theorem readColumns_correct (A : End) : readColumns (A xBasis, A zBasis) = A := by
@@ -70,8 +70,8 @@ private theorem reversed_ode {g : Plane → Plane} {Φ : Plane → ℝ → Plane
     (hODE : ∀ x t, HasDerivAt (Φ x) (g (Φ x t)) t) :
     ∀ x t, HasDerivAt (fun u ↦ Φ x (-u)) (-g (Φ x (-t))) t := by
   intro x t
-  simpa only [Function.comp_apply, id_eq, neg_smul, one_smul] using
-    (hODE x (-t)).scomp t ((hasDerivAt_id t).neg)
+  have h := (hODE x (-t)).scomp t ((hasDerivAt_id' t).neg)
+  simpa only [Function.comp_def, neg_smul, one_smul] using h
 
 /-- Fixed-time maps of a smooth Lipschitz autonomous field are differentiable in their
 initial labels at all signed times. -/
@@ -151,12 +151,14 @@ theorem actual_spatial_determinant_of_constant_divergence
   let J := fun t ↦ spatialDerivative Φ t x
   let S := fun t ↦ Real.exp (-rate * t) * (J t).det
   have hD (t : ℝ) (ht : t ∈ Icc 0 T) : HasDerivAt S 0 t := by
-    have hExp := ((hasDerivAt_id t).const_mul (-rate)).exp
+    have hExp : HasDerivAt (fun u ↦ Real.exp (-rate * u)) (Real.exp (-rate * t) * (-rate)) t := by
+      simpa only [mul_one] using ((hasDerivAt_id' t).const_mul (-rate)).exp
     have hDet := determinant_derivative (actual_spatial_variation hg hLip h0 hODE hAdd x t)
     rw [hDiv t ht] at hDet
-    convert hExp.mul hDet using 1
-    · simp only [id_eq, mul_one]
-      ring
+    have hProd : HasDerivAt S (Real.exp (-rate * t) * (-rate) * (J t).det +
+        Real.exp (-rate * t) * (rate * (J t).det)) t := hExp.mul hDet
+    apply hProd.congr_deriv
+    ring
   have hEq := (convex_Icc (0 : ℝ) T).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f := S) (f' := fun _ ↦ 0) (C := 0)
     (fun t ht ↦ (hD t ht).hasDerivWithinAt) (fun _ _ ↦ by simp) ⟨le_rfl, hT⟩ ⟨hT, le_rfl⟩
@@ -184,7 +186,9 @@ private theorem time_zero_residual_bound
     ‖Φ y s - y - s • g x‖ ≤ ((K : ℝ) * (‖y - x‖ + (M : ℝ) * |s|)) * |s| := by
   let F := fun t : ℝ ↦ Φ y t - t • g x
   have hF (t : ℝ) : HasDerivAt F (g (Φ y t) - g x) t := by
-    simpa only [one_smul] using (hODE y t).sub ((hasDerivAt_id t).smul_const (g x))
+    have h := (hODE y t).sub ((hasDerivAt_id' t).smul_const (g x))
+    rw [one_smul] at h
+    exact h
   have hBound (t : ℝ) (ht : t ∈ uIcc 0 s) :
       ‖g (Φ y t) - g x‖ ≤ (K : ℝ) * (‖y - x‖ + (M : ℝ) * |s|) := by
     have hT : |t| ≤ |s| := by

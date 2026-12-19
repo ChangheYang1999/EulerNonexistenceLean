@@ -1,4 +1,5 @@
 import LocalHalfDiskProfiles
+import Section1Defs
 import HarmonicLiftLiouville
 import FiniteAreaCoordinates
 
@@ -145,25 +146,6 @@ theorem thm1_critical_nonexistence_of (hdisk : HalfDiskNonexistence)
 
 /-! ## General exponent equations & Corollary 2 (`cor:no-swirl-stagnation`) -/
 
-/-- Radial component of the rescaled meridional drift `V_λ` in `\eqref{eq:drift-lambda}`. -/
-def driftLambda₁ (lam : ℝ) (psi : Scalar) (p : Plane) : ℝ :=
-  p.1 * (lam - second psi p)
-
-/-- Axial component of the rescaled meridional drift `V_λ` in `\eqref{eq:drift-lambda}`. -/
-def driftLambda₂ (lam : ℝ) (psi : Scalar) (p : Plane) : ℝ :=
-  lam * p.2 + 2 * psi p + p.1 * first psi p
-
-/-- Advection operator `V_λ · ∇_{r,z}` in `\eqref{eq:self-similar-lambda}`. -/
-def transportLambda (lam : ℝ) (psi u : Scalar) (p : Plane) : ℝ :=
-  driftLambda₁ lam psi p * first u p + driftLambda₂ lam psi p * second u p
-
-/-- Exact self-similar axisymmetric Euler system `\eqref{eq:self-similar-lambda}` for arbitrary `λ`. -/
-def SelfSimilarEquationsOn (lam : ℝ) (U omega psi : Scalar) (D : Set Plane) : Prop :=
-  ∀ p ∈ D,
-    transportLambda lam psi U p + (1 - 2 * second psi p) * U p = 0 ∧
-    transportLambda lam psi omega p + (1 + lam) * omega p = second (U ^ 2) p ∧
-    -axisymmetricLaplacian psi p = omega p
-
 lemma driftLambda₁_half (psi : Scalar) : driftLambda₁ (1 / 2) psi = physicalDrift₁ psi := rfl
 
 lemma driftLambda₂_half (psi : Scalar) (p : Plane) :
@@ -197,7 +179,7 @@ theorem angular_momentum_identity_lambda {lam : ℝ} {U psi : Scalar} {p : Plane
   have hPow : DifferentiableAt ℝ (fun q : Plane => q.1 ^ 2 * U q) p :=
     (differentiableAt_fst.pow 2).mul hU
   have hSq : HasDerivAt (fun x : ℝ => x ^ 2) (2 * p.1) p.1 := by
-    simpa using (hasDerivAt_id p.1).pow 2
+    simpa using hasDerivAt_pow 2 p.1
   have hDer₁ : HasDerivAt (fun x : ℝ => x ^ 2 * U (x, p.2))
       ((2 * p.1) * U p + p.1 ^ 2 * first U p) p.1 :=
     hSq.mul (hasDerivAt_first hU)
@@ -348,23 +330,6 @@ theorem cor3_no_derivative_decay_of (hdisk : HalfDiskNonexistence)
 
 /-! ## Corollary 4 (`cor:sublinear`): sublinear meridional velocity `|v| = o(R)` -/
 
-/-- Radial component `-r Ψ_z` of the rescaled meridional fluid velocity `v`. -/
-def meridionalVel₁ (psi : Scalar) (p : Plane) : ℝ :=
-  -p.1 * second psi p
-
-/-- Axial component `2 Ψ + r Ψ_r` of the rescaled meridional fluid velocity `v`. -/
-def meridionalVel₂ (psi : Scalar) (p : Plane) : ℝ :=
-  2 * psi p + p.1 * first psi p
-
-/-- Euclidean norm `|v(r,z)|` of the meridional fluid velocity. -/
-def meridionalSpeed (psi : Scalar) (p : Plane) : ℝ :=
-  Real.sqrt (meridionalVel₁ psi p ^ 2 + meridionalVel₂ psi p ^ 2)
-
-/-- Sublinear meridional velocity growth condition `|v| = o(R)` at infinity. -/
-def SublinearMeridional (psi : Scalar) : Prop :=
-  ∀ ε > 0, ∃ L > 0, ∀ p : Plane, 0 ≤ p.1 → L ^ 2 ≤ radiusSquared p →
-    meridionalSpeed psi p ≤ ε * physicalRadius p
-
 lemma meridionalSpeed_nonneg (psi : Scalar) (p : Plane) : 0 ≤ meridionalSpeed psi p :=
   Real.sqrt_nonneg _
 
@@ -440,7 +405,7 @@ private lemma radial_meridionalVel₂_hasDerivAt {psi : Scalar} (hpsi : ContDiff
     HasDerivAt (fun x : ℝ => x ^ 2 * psi (x, z)) (ρ * meridionalVel₂ psi (ρ, z)) ρ := by
   have hd : DifferentiableAt ℝ psi (ρ, z) := hpsi.differentiable one_ne_zero (ρ, z)
   have hSq : HasDerivAt (fun x : ℝ => x ^ 2) (2 * ρ) ρ := by
-    simpa using (hasDerivAt_id ρ).pow 2
+    simpa using hasDerivAt_pow 2 ρ
   have hProd := hSq.mul (hasDerivAt_first hd)
   convert hProd using 1
   unfold meridionalVel₂
@@ -689,10 +654,6 @@ theorem cor2_sublinear_variant_of (hdisk : HalfDiskNonexistence)
 
 /-! ## Remark 6: Nonzero vorticity at linear growth -/
 
-/-- Smooth entire quotient `q(y) = (1 - e^{-y})/y = ∫₀¹ e^{-uy} du`. -/
-def expQuotient (y : ℝ) : ℝ :=
-  ∫ u in (0 : ℝ)..1, Real.exp (-(u * y))
-
 lemma expQuotient_smooth : ContDiff ℝ ∞ expQuotient := by
   rw [contDiff_infty]
   intro n
@@ -737,12 +698,6 @@ lemma expQuotient_bounds {y : ℝ} (hy : 0 ≤ y) : 0 ≤ expQuotient y ∧ expQ
       intro u hu
       exact Real.exp_le_one_iff.mpr (by nlinarith [hu.1])
     simpa using hMono
-
-def remarkU : Scalar := fun _ => 0
-
-def remarkPsi : Scalar := fun p => (p.2 / 2) * (1 - 3 * expQuotient (p.1 ^ 2 / 2))
-
-def remarkOmega : Scalar := fun p => -3 * Real.exp (-(p.1 ^ 2 / 2)) * p.2
 
 /-- Exact closed-form formulas for `remarkPsi`, its derivatives, and its meridional velocity
 on `{p | 0 < p.1}` and `ℝ × ℝ`. -/
@@ -806,9 +761,8 @@ theorem remark6_linear_growth_example :
       have hdz : HasDerivAt (fun z : ℝ =>
           (z / 2) * (1 - 3 * ((1 - Real.exp (-(q.1 ^ 2 / 2))) / (q.1 ^ 2 / 2))))
           ((1 / 2 : ℝ) * (1 - 3 * ((1 - Real.exp (-(q.1 ^ 2 / 2))) / (q.1 ^ 2 / 2)))) q.2 := by
-        have h := ((hasDerivAt_id q.2).div_const 2).mul_const
+        simpa [one_div] using ((hasDerivAt_id q.2).div_const 2).mul_const
           (1 - 3 * ((1 - Real.exp (-(q.1 ^ 2 / 2))) / (q.1 ^ 2 / 2)))
-        convert h using 1
       have hdF : DifferentiableAt ℝ F q := by
         have hCont : ContDiffAt ℝ 1 F q := by
           refine (contDiffAt_snd.div_const 2).mul (contDiffAt_const.sub (contDiffAt_const.mul ?_))
@@ -841,7 +795,7 @@ theorem remark6_linear_growth_example :
           p.1 := by
         have h3 : HasDerivAt (fun r : ℝ => p.2 * (6 / r ^ 3)) (p.2 * (-18 / p.1 ^ 4)) p.1 := by
           have hpow : HasDerivAt (fun r : ℝ => r ^ 3) (3 * p.1 ^ 2) p.1 := by
-            simpa using (hasDerivAt_id p.1).pow 3
+            simpa using hasDerivAt_pow 3 p.1
           have hinv := (hpow.inv (pow_ne_zero 3 hp0)).const_mul (6 * p.2)
           convert hinv using 1
           · funext r; simp; ring
@@ -937,8 +891,8 @@ theorem remark6_linear_growth_example :
       have hP2 : second remarkPsi p = (1 / 2 : ℝ) * (1 - 3 * expQuotient (p.1 ^ 2 / 2)) := by
         have hDz : HasDerivAt (fun z : ℝ => (z / 2) * (1 - 3 * expQuotient (p.1 ^ 2 / 2)))
             ((1 / 2 : ℝ) * (1 - 3 * expQuotient (p.1 ^ 2 / 2))) p.2 := by
-          have h := ((hasDerivAt_id p.2).div_const 2).mul_const (1 - 3 * expQuotient (p.1 ^ 2 / 2))
-          convert h using 1
+          simpa [one_div] using
+            ((hasDerivAt_id p.2).div_const 2).mul_const (1 - 3 * expQuotient (p.1 ^ 2 / 2))
         exact (hasDerivAt_second (hPsiSmooth.1.differentiable (by simp) p)).unique hDz
       unfold meridionalVel₁
       rw [hP2, neg_mul, abs_neg, abs_mul, abs_of_nonneg hp]
@@ -953,7 +907,8 @@ theorem remark6_linear_growth_example :
         have hr2 : r ^ 2 / 2 ≠ 0 := by positivity
         have hNear : remarkPsi =ᶠ[𝓝 (r, z)] fun q : Plane =>
             (q.2 / 2) * (1 - 3 * ((1 - Real.exp (-(q.1 ^ 2 / 2))) / (q.1 ^ 2 / 2))) := by
-          filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hr] with q hq
+          filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
+            (show (r, z) ∈ {q : Plane | 0 < q.1} from hr)] with q hq
           have hq2 : q.1 ^ 2 / 2 ≠ 0 := by have : 0 < q.1 := hq; positivity
           change (q.2 / 2) * (1 - 3 * expQuotient (q.1 ^ 2 / 2)) = _
           rw [expQuotient_formula hq2]

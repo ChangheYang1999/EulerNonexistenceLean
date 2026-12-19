@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "NewProofMain",
+  "theorem_names": [
+    "CurrentEuler.Main.proposition5_half_disk_nonexistence",
+    "CurrentEuler.Main.theorem1_critical_nonexistence",
+    "CurrentEuler.Main.corollary2_no_swirl_stagnation",
+    "CurrentEuler.Main.corollary2_sublinear_variant",
+    "CurrentEuler.Main.corollary3_no_derivative_decay",
+    "CurrentEuler.Main.corollary4_sublinear_meridional_velocity",
+    "CurrentEuler.Main.proposition5_half_disk",
+    "CurrentEuler.Main.remark6_linear_growth_example"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

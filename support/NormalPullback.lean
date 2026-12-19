@@ -12,6 +12,319 @@ namespace EulerNonexistence.NormalPullback
 abbrev Plane := ℝ × ℝ
 abbrev End := Plane →L[ℝ] Plane
 
+private theorem measure_image_eq_zero_of_constant_det
+    {P : Plane → Plane} {J : Plane → End} {s M : Set Plane}
+    (hMs : M ⊆ s) (hMm : MeasurableSet M) (hi : InjOn P s)
+    (hJ : ∀ x ∈ s, HasFDerivWithinAt P (J x) s x)
+    (hM0 : volume M = 0) :
+    volume (P '' M) = 0 := by
+  have hJM : ∀ x ∈ M, HasFDerivWithinAt P (J x) M x :=
+    fun x hx => (hJ x (hMs hx)).mono hMs
+  have hEq := lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hMm hJM (hi.mono hMs)
+    (fun _ => 1)
+  simpa only [setLIntegral_one] using
+    hEq.trans (by rw [Measure.restrict_eq_zero.mpr hM0, lintegral_zero_measure])
+
+private theorem measure_preimage_inter_eq_zero_of_constant_det
+    {P : Plane → Plane} {J : Plane → End} {s N : Set Plane} {d : ℝ}
+    (hs : MeasurableSet s) (hi : InjOn P s)
+    (hJ : ∀ x ∈ s, HasFDerivWithinAt P (J x) s x)
+    (hd : 0 < d) (hdet : ∀ x ∈ s, (J x).det = d) (hN0 : volume N = 0) :
+    volume (s ∩ P ⁻¹' N) = 0 := by
+  classical
+  let N' : Set Plane := toMeasurable volume N
+  have hN'm : MeasurableSet N' := measurableSet_toMeasurable volume N
+  have hN'0 : volume N' = 0 := (measure_toMeasurable N).trans hN0
+  have hEq := lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs hJ hi
+    (N'.indicator 1)
+  have hTop : ∫⁻ x in P '' s, N'.indicator 1 x = 0 :=
+    le_antisymm ((setLIntegral_le_lintegral _ _).trans
+      (by rw [lintegral_indicator_one hN'm, hN'0])) zero_le
+  rw [hTop] at hEq
+  have hPcont : ContinuousOn P s := fun x hx => (hJ x hx).continuousWithinAt
+  have hSm : MeasurableSet (s ∩ P ⁻¹' N') := by
+    let P' : Plane → Plane := s.piecewise P (fun _ => 0)
+    have hP'm : Measurable P' := hPcont.measurable_piecewise continuousOn_const hs
+    have heq : s ∩ P ⁻¹' N' = s ∩ P' ⁻¹' N' := by
+      ext x
+      constructor
+      · rintro ⟨hx, hPx⟩; exact ⟨hx, by simpa [P', Set.piecewise_eq_of_mem _ _ _ hx] using hPx⟩
+      · rintro ⟨hx, hPx⟩; exact ⟨hx, by simpa [P', Set.piecewise_eq_of_mem _ _ _ hx] using hPx⟩
+    rw [heq]
+    exact hs.inter (hP'm hN'm)
+  have hInt : ENNReal.ofReal d * volume (s ∩ P ⁻¹' N') = 0 := by
+    have h1 : (∫⁻ x in s, ENNReal.ofReal d * N'.indicator 1 (P x)) = 0 := by
+      rw [hEq]
+      apply setLIntegral_congr_fun hs
+      intro x hx
+      dsimp only
+      rw [hdet x hx, abs_of_pos hd]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at h1
+    have h2 : (∫⁻ x in s, N'.indicator 1 (P x)) = volume (s ∩ P ⁻¹' N') := by
+      rw [← lintegral_indicator hs, ← lintegral_indicator_one hSm]
+      congr 1; funext x
+      by_cases hx : x ∈ s
+      · by_cases hPx : P x ∈ N' <;> simp [hx, hPx]
+      · simp [hx]
+    rwa [h2] at h1
+  have h0 : volume (s ∩ P ⁻¹' N') = 0 :=
+    (mul_eq_zero.mp hInt).resolve_left (ENNReal.ofReal_pos.mpr hd).ne'
+  exact measure_mono_null (inter_subset_inter_right s (preimage_mono (subset_toMeasurable _ _))) h0
+
+private theorem exists_compact_cover_ae {s : Set Plane} (hs : MeasurableSet s) :
+    ∃ K : ℕ → Set Plane, (∀ n, IsCompact (K n)) ∧ (∀ n, K n ⊆ s) ∧
+      volume (s \ ⋃ n, K n) = 0 := by
+  have hBall (m : ℕ) : MeasurableSet (s ∩ Metric.closedBall (0 : Plane) (m : ℝ)) ∧
+      volume (s ∩ Metric.closedBall (0 : Plane) (m : ℝ)) ≠ ∞ := by
+    refine ⟨hs.inter measurableSet_closedBall, ?_⟩
+    exact ne_top_of_le_ne_top (measure_closedBall_lt_top.ne) (measure_mono inter_subset_right)
+  have hApp (p : ℕ × ℕ) : ∃ K : Set Plane, IsCompact K ∧
+      K ⊆ s ∩ Metric.closedBall (0 : Plane) (p.1 : ℝ) ∧
+      volume ((s ∩ Metric.closedBall (0 : Plane) (p.1 : ℝ)) \ K) < ((p.2 + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
+    have hp := hBall p.1
+    obtain ⟨K, hKs, hKc, hKlt⟩ := hp.1.exists_isCompact_sdiff_lt hp.2
+      (ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top (p.2 + 1)))
+    exact ⟨K, hKc, hKs, hKlt⟩
+  choose Kc hKc_comp hKc_sub hKc_lt using hApp
+  let K : ℕ → Set Plane := fun n => Kc (Nat.unpair n)
+  refine ⟨K, fun n => hKc_comp _, fun n => (hKc_sub _).trans inter_subset_left, ?_⟩
+  have hCov : s = ⋃ m : ℕ, s ∩ Metric.closedBall (0 : Plane) (m : ℝ) := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨m, hm⟩ := exists_nat_ge ‖x‖
+      exact mem_iUnion.mpr ⟨m, hx, by simpa [Metric.mem_closedBall, dist_zero_right] using hm⟩
+    · intro hx
+      obtain ⟨m, hm⟩ := mem_iUnion.mp hx
+      exact hm.1
+  have hDiffSub : s \ ⋃ n, K n ⊆
+      ⋃ m : ℕ, (s ∩ Metric.closedBall (0 : Plane) (m : ℝ)) \ ⋃ k : ℕ, Kc (m, k) := by
+    intro x ⟨hxs, hxn⟩
+    rw [hCov] at hxs
+    obtain ⟨m, hm⟩ := mem_iUnion.mp hxs
+    refine mem_iUnion.mpr ⟨m, hm, ?_⟩
+    intro hxk
+    obtain ⟨k, hk⟩ := mem_iUnion.mp hxk
+    apply hxn
+    refine mem_iUnion.mpr ⟨Nat.pair m k, ?_⟩
+    simpa [K] using hk
+  refine measure_mono_null hDiffSub (measure_iUnion_null fun m => ?_)
+  refine le_antisymm ?_ zero_le
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
+  rw [zero_add]
+  obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt (ENNReal.coe_ne_zero.mpr hε.ne')
+  calc
+    volume ((s ∩ Metric.closedBall (0 : Plane) (m : ℝ)) \ ⋃ j : ℕ, Kc (m, j))
+      ≤ volume ((s ∩ Metric.closedBall (0 : Plane) (m : ℝ)) \ Kc (m, k)) :=
+        measure_mono (sdiff_subset_sdiff_right (subset_iUnion (fun j => Kc (m, j)) k))
+    _ ≤ ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ := (hKc_lt (m, k)).le
+    _ ≤ (k : ℝ≥0∞)⁻¹ := by
+        gcongr
+        exact_mod_cast Nat.le_succ k
+    _ ≤ ε := hk.le
+
+private theorem aestronglyMeasurable_comp_iff_of_constant_det
+    {E : Type*} [NormedAddCommGroup E]
+    {P : Plane → Plane} {J : Plane → End} {s : Set Plane} {d : ℝ}
+    (hs : MeasurableSet s) (hi : InjOn P s)
+    (hJ : ∀ x ∈ s, HasFDerivWithinAt P (J x) s x)
+    (hd : 0 < d) (hdet : ∀ x ∈ s, (J x).det = d) (w : Plane → E) :
+    AEStronglyMeasurable (w ∘ P) (volume.restrict s) ↔
+      AEStronglyMeasurable w (volume.restrict (P '' s)) := by
+  classical
+  have hPcont : ContinuousOn P s := fun x hx => (hJ x hx).continuousWithinAt
+  constructor
+  · intro hwp
+    let g : Plane → E := hwp.mk (w ∘ P)
+    have hg : StronglyMeasurable g := hwp.stronglyMeasurable_mk
+    have hwg : w ∘ P =ᵐ[volume.restrict s] g := hwp.ae_eq_mk
+    obtain ⟨K, hKc, hKs, hK0⟩ := exists_compact_cover_ae hs
+    let A : ℕ → Set Plane := fun n => P '' K n
+    have hAc (n : ℕ) : IsCompact (A n) := (hKc n).image_of_continuousOn (hPcont.mono (hKs n))
+    have hAm (n : ℕ) : MeasurableSet (A n) := (hAc n).isClosed.measurableSet
+    have hPiece (n : ℕ) : ∃ h : Plane → E, StronglyMeasurable h ∧
+        ∀ x ∈ K n, h (P x) = g x := by
+      have : CompactSpace (K n) := isCompact_iff_compactSpace.mp (hKc n)
+      let f : K n → Plane := (K n).domRestrict P
+      have hf_cont : Continuous f := (hPcont.mono (hKs n)).domRestrict
+      have hf_inj : Function.Injective f := by
+        intro x y hxy
+        exact Subtype.ext (hi (hKs n x.2) (hKs n y.2) hxy)
+      have hf_emb : Topology.IsClosedEmbedding f := hf_cont.isClosedEmbedding hf_inj
+      let e : K n ≃ₜ Set.range f := hf_emb.isEmbedding.toHomeomorph
+      have hRangeM : MeasurableSet (Set.range f) := hf_emb.isClosed_range.measurableSet
+      let eExt : Plane → Plane := fun y =>
+        if hy : y ∈ Set.range f then (e.symm ⟨y, hy⟩).1 else 0
+      have heExt_m : Measurable eExt := by
+        intro U hU
+        have hPre : eExt ⁻¹' U =
+            (Subtype.val '' ((fun y : Set.range f => (e.symm y).1) ⁻¹' U)) ∪
+              ((Set.range f)ᶜ ∩ {y | (0 : Plane) ∈ U}) := by
+          ext y
+          by_cases hy : y ∈ Set.range f
+          · have he : eExt y = (e.symm ⟨y, hy⟩).1 := dite_eq_left hy
+            constructor
+            · intro h; left; exact ⟨⟨y, hy⟩, by simpa only [Set.mem_preimage, he] using h, rfl⟩
+            · rintro (⟨⟨z, hz⟩, hzm, rfl⟩ | ⟨hnot, _⟩)
+              · simpa only [Set.mem_preimage, he] using hzm
+              · exact (hnot hy).elim
+          · have he : eExt y = 0 := dite_eq_right hy
+            constructor
+            · intro h; right; exact ⟨hy, by simpa only [Set.mem_preimage, Set.mem_ofPred_eq, he] using h⟩
+            · rintro (⟨⟨z, hz⟩, _, rfl⟩ | ⟨_, h0⟩)
+              · exact (hy hz).elim
+              · simpa only [Set.mem_preimage, Set.mem_ofPred_eq, he] using h0
+        rw [hPre]
+        refine MeasurableSet.union ?_ (hRangeM.compl.inter ?_)
+        · exact (MeasurableEmbedding.subtypeVal hRangeM).measurableSet_image.mpr
+            ((continuous_subtypeVal.comp e.symm.continuous).measurable hU)
+        · by_cases h0U : (0 : Plane) ∈ U <;> simp [h0U]
+      let h : Plane → E := (Set.range f).indicator (g ∘ eExt)
+      refine ⟨h, (hg.comp_measurable heExt_m).indicator hRangeM, ?_⟩
+      intro x hx
+      have hy : P x ∈ Set.range f := ⟨⟨x, hx⟩, rfl⟩
+      simp only [h, Set.indicator_of_mem hy, Function.comp_apply, eExt, dite_eq_left hy]
+      have heq : e.symm ⟨P x, hy⟩ = ⟨x, hx⟩ := e.symm_apply_eq.mpr rfl
+      rw [heq]
+    choose h hh_sm hh_eq using hPiece
+    let S : ℕ → Plane → E := fun k y =>
+      ∑ n ∈ Finset.range k, (disjointed A n).indicator (h n) y
+    have hS_sm (k : ℕ) : StronglyMeasurable (S k) :=
+      Finset.stronglyMeasurable_fun_sum _ fun n _ =>
+        (hh_sm n).indicator (MeasurableSet.disjointed hAm n)
+    let G : Plane → E := fun y =>
+      open scoped Classical in
+      if hy : ∃ n, y ∈ disjointed A n then h (Classical.choose hy) y else 0
+    have hTend (y : Plane) : Tendsto (fun k => S k y) atTop (𝓝 (G y)) := by
+      by_cases hy : ∃ n, y ∈ disjointed A n
+      · let n₀ := Classical.choose hy
+        have hn₀ : y ∈ disjointed A n₀ := Classical.choose_spec hy
+        refine tendsto_atTop_of_eventually_const (i₀ := n₀ + 1) fun k hk => ?_
+        have hmem : n₀ ∈ Finset.range k := Finset.mem_range.mpr hk
+        simp only [S, G, dite_eq_left hy]
+        rw [Finset.sum_eq_single n₀]
+        · exact Set.indicator_of_mem hn₀ (h n₀)
+        · intro n _ hne
+          have hnot : y ∉ disjointed A n :=
+            Set.disjoint_left.mp (disjoint_disjointed A hne.symm) hn₀
+          exact Set.indicator_of_notMem hnot (h n)
+        · intro hnot; exact (hnot hmem).elim
+      · refine tendsto_atTop_of_eventually_const (i₀ := 0) fun k _ => ?_
+        simp only [S, G, dite_eq_right hy]
+        refine Finset.sum_eq_zero fun n _ => ?_
+        have hnot : y ∉ disjointed A n := fun hn => hy ⟨n, hn⟩
+        exact Set.indicator_of_notMem hnot (h n)
+    have hG_sm : StronglyMeasurable G :=
+      stronglyMeasurable_of_tendsto atTop hS_sm (tendsto_pi_nhds.mpr hTend)
+    let M : Set Plane := (s \ ⋃ n, K n) ∪ (s ∩ {x | w (P x) ≠ g x})
+    have hM0 : volume M = 0 := by
+      refine measure_union_null hK0 ?_
+      have hsub := (ae_restrict_iff' hs).mp hwg
+      rw [ae_iff] at hsub
+      exact measure_mono_null (fun x ⟨hxs, hxne⟩ => fun h => hxne (h hxs)) hsub
+    let M' : Set Plane := s ∩ toMeasurable volume M
+    have hM'0 : volume (P '' M') = 0 :=
+      measure_image_eq_zero_of_constant_det inter_subset_left
+        (hs.inter (measurableSet_toMeasurable volume M)) hi hJ
+        (measure_mono_null inter_subset_right ((measure_toMeasurable M).trans hM0))
+    refine ⟨G, hG_sm, ?_⟩
+    rw [EventuallyEq, ae_iff]
+    have hSub : {y | w y ≠ G y} ∩ P '' s ⊆ P '' M' := by
+      rintro y ⟨hwy, x, hxs, rfl⟩
+      by_contra hnot
+      have hx_notM' : x ∉ M' := fun hx => hnot ⟨x, hx, rfl⟩
+      have hx_notM : x ∉ M := fun hx => hx_notM' ⟨hxs, subset_toMeasurable volume M hx⟩
+      have hxK : x ∈ ⋃ n, K n := by
+        by_contra hnk; exact hx_notM (Or.inl ⟨hxs, hnk⟩)
+      have hwgx : w (P x) = g x := by
+        by_contra hne; exact hx_notM (Or.inr ⟨hxs, hne⟩)
+      obtain ⟨n, hn⟩ := mem_iUnion.mp hxK
+      have hU : P x ∈ ⋃ m, A m := mem_iUnion.mpr ⟨n, x, hn, rfl⟩
+      have hDisj : ∃ m, P x ∈ disjointed A m := by
+        rw [← iUnion_disjointed] at hU
+        exact mem_iUnion.mp hU
+      let m₀ := Classical.choose hDisj
+      have hm₀ : P x ∈ disjointed A m₀ := Classical.choose_spec hDisj
+      have hm₀A : P x ∈ A m₀ := disjointed_subset A m₀ hm₀
+      obtain ⟨x₀, hx₀, hx₀eq⟩ := hm₀A
+      have hxeq : x₀ = x := hi (hKs m₀ hx₀) hxs hx₀eq
+      have hGeq : G (P x) = g x := by
+        simp only [G, dite_eq_left hDisj]
+        change h m₀ (P x) = g x
+        calc
+          h m₀ (P x) = h m₀ (P x₀) := congrArg (h m₀) hx₀eq.symm
+          _ = g x₀ := hh_eq m₀ x₀ hx₀
+          _ = g x := congrArg g hxeq
+      exact hwy (hwgx.trans hGeq.symm)
+    have hCov : (volume.restrict (P '' s)) {y | w y ≠ G y} = 0 := by
+      have hSub' : ∀ y ∈ P '' s, w y ≠ G y → y ∈ P '' M' := fun y hy hne => hSub ⟨hne, hy⟩
+      have hle : volume.restrict (P '' s) ≤
+          volume.restrict (P '' M') + volume.restrict (⋃ n, A n) := by
+        refine (Measure.restrict_mono (s := P '' s) (s' := P '' M' ∪ ⋃ n, A n) ?_ le_rfl).trans
+          (Measure.restrict_union_le _ _)
+        rintro y ⟨x, hxs, rfl⟩
+        by_cases hxK : x ∈ ⋃ n, K n
+        · obtain ⟨n, hn⟩ := mem_iUnion.mp hxK
+          exact Or.inr (mem_iUnion.mpr ⟨n, x, hn, rfl⟩)
+        · exact Or.inl ⟨x, ⟨hxs, subset_toMeasurable volume M (Or.inl ⟨hxs, hxK⟩)⟩, rfl⟩
+      refine le_antisymm ?_ zero_le
+      calc
+        volume.restrict (P '' s) {y | w y ≠ G y}
+          ≤ volume.restrict (P '' M') {y | w y ≠ G y} +
+            volume.restrict (⋃ n, A n) {y | w y ≠ G y} := hle {y | w y ≠ G y}
+        _ = 0 + volume ({y | w y ≠ G y} ∩ ⋃ n, A n) := by
+            rw [Measure.restrict_apply' (MeasurableSet.iUnion hAm)]
+            congr 1
+            refine le_antisymm ?_ zero_le
+            calc
+              volume.restrict (P '' M') {y | w y ≠ G y}
+                ≤ volume.restrict (P '' M') univ := measure_mono (subset_univ _)
+              _ = volume (P '' M') := Measure.restrict_apply_univ _
+              _ = 0 := hM'0
+        _ = 0 := by
+            rw [zero_add]
+            refine measure_mono_null ?_ hM'0
+            rintro y ⟨hne, hyA⟩
+            obtain ⟨n, x, hx, rfl⟩ := mem_iUnion.mp hyA
+            exact hSub' (P x) ⟨x, hKs n hx, rfl⟩ hne
+    exact hCov
+  · intro hw
+    let g : Plane → E := hw.mk w
+    have hg : StronglyMeasurable g := hw.stronglyMeasurable_mk
+    have hwg : w =ᵐ[volume.restrict (P '' s)] g := hw.ae_eq_mk
+    let P' : Plane → Plane := s.piecewise P (fun _ => 0)
+    have hP'm : Measurable P' := hPcont.measurable_piecewise continuousOn_const hs
+    have hgP' : StronglyMeasurable (g ∘ P') := hg.comp_measurable hP'm
+    obtain ⟨K, hKc, hKs, hK0⟩ := exists_compact_cover_ae hs
+    let A : ℕ → Set Plane := fun n => P '' K n
+    have hAc (n : ℕ) : IsCompact (A n) := (hKc n).image_of_continuousOn (hPcont.mono (hKs n))
+    have hAm (n : ℕ) : MeasurableSet (A n) := (hAc n).isClosed.measurableSet
+    have hUA_sub : (⋃ n, A n) ⊆ P '' s := by
+      rintro y hy
+      obtain ⟨n, x, hx, rfl⟩ := mem_iUnion.mp hy
+      exact ⟨x, hKs n hx, rfl⟩
+    have hN0 : volume ((⋃ n, A n) ∩ {y | w y ≠ g y}) = 0 := by
+      have h := ae_iff.mp hwg
+      have hle : volume.restrict (⋃ n, A n) ≤ volume.restrict (P '' s) :=
+        Measure.restrict_mono hUA_sub le_rfl
+      have h0 : volume.restrict (⋃ n, A n) {y | w y ≠ g y} = 0 :=
+        le_antisymm ((hle _).trans h.le) zero_le
+      rwa [Measure.restrict_apply' (MeasurableSet.iUnion hAm), inter_comm] at h0
+    refine ⟨g ∘ P', hgP', ?_⟩
+    rw [EventuallyEq, ae_restrict_iff' hs, ae_iff]
+    have hSub : {x | ¬(x ∈ s → w (P x) = g (P' x))} ⊆
+        (s \ ⋃ n, K n) ∪ (s ∩ P ⁻¹' ((⋃ n, A n) ∩ {y | w y ≠ g y})) := by
+      intro x hx
+      push Not at hx
+      by_cases hxK : x ∈ ⋃ n, K n
+      · right
+        obtain ⟨n, hn⟩ := mem_iUnion.mp hxK
+        exact ⟨hx.1, mem_iUnion.mpr ⟨n, x, hn, rfl⟩, by
+          simpa [P', Set.piecewise_eq_of_mem _ _ _ hx.1] using hx.2⟩
+      · exact Or.inl ⟨hx.1, hxK⟩
+    exact measure_mono_null hSub
+      (measure_union_null hK0 (measure_preimage_inter_eq_zero_of_constant_det hs hi hJ hd hdet hN0))
+
 /-- A positive constant Jacobian gives the exact extended `L²` pullback factor on the image.
 The extended norm covers finite and infinite values. -/
 theorem eLpNorm_two_pullback_of_constant_det
@@ -22,29 +335,35 @@ theorem eLpNorm_two_pullback_of_constant_det
     (hd : 0 < d) (hdet : ∀ x ∈ s, (J x).det = d) (w : Plane → E) :
     eLpNorm (w ∘ P) 2 (volume.restrict s) =
       ENNReal.ofReal ((Real.sqrt d)⁻¹) * eLpNorm w 2 (volume.restrict (P '' s)) := by
-  have hpow : ∀ (f : Plane → E) (A : Set Plane),
-      eLpNorm f 2 (volume.restrict A) =
-        (∫⁻ x in A, ‖f x‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-    intro f A
-    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num : (2 : ℝ≥0∞) ≠ 0)
-      (by simp : (2 : ℝ≥0∞) ≠ ∞)]
-    norm_num
-  have hsub :
-      (∫⁻ x in P '' s, ‖w x‖ₑ ^ (2 : ℝ)) =
-        ENNReal.ofReal d * (∫⁻ x in s, ‖w (P x)‖ₑ ^ (2 : ℝ)) := by
-    rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs hJ hi,
-      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    apply setLIntegral_congr_fun hs
-    intro x hx
-    dsimp only
-    rw [hdet x hx, abs_of_pos hd]
-  have hfactor : (ENNReal.ofReal d) ^ (1 / 2 : ℝ) = ENNReal.ofReal (Real.sqrt d) := by
-    rw [Real.sqrt_eq_rpow, ENNReal.ofReal_rpow_of_nonneg hd.le (by norm_num)]
-  have hsqrt : 0 < Real.sqrt d := Real.sqrt_pos.mpr hd
-  rw [hpow, hpow, hsub, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hfactor,
-    ENNReal.ofReal_inv_of_pos hsqrt, ← mul_assoc,
-    ENNReal.inv_mul_cancel ((ENNReal.ofReal_pos.mpr hsqrt).ne') ENNReal.ofReal_ne_top, one_mul]
-  rfl
+  have hMeasIff := aestronglyMeasurable_comp_iff_of_constant_det hs hi hJ hd hdet w
+  by_cases hw : AEStronglyMeasurable w (volume.restrict (P '' s))
+  · have hwp : AEStronglyMeasurable (w ∘ P) (volume.restrict s) := hMeasIff.mpr hw
+    have hpow : ∀ (f : Plane → E) (A : Set Plane), AEStronglyMeasurable f (volume.restrict A) →
+        eLpNorm f 2 (volume.restrict A) =
+          (∫⁻ x in A, ‖f x‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+      intro f A hf
+      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+        (by simp : (2 : ℝ≥0∞) ≠ ∞) hf]
+      norm_num
+    have hsub :
+        (∫⁻ x in P '' s, ‖w x‖ₑ ^ (2 : ℝ)) =
+          ENNReal.ofReal d * (∫⁻ x in s, ‖w (P x)‖ₑ ^ (2 : ℝ)) := by
+      rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs hJ hi,
+        ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      apply setLIntegral_congr_fun hs
+      intro x hx
+      dsimp only
+      rw [hdet x hx, abs_of_pos hd]
+    have hfactor : (ENNReal.ofReal d) ^ (1 / 2 : ℝ) = ENNReal.ofReal (Real.sqrt d) := by
+      rw [Real.sqrt_eq_rpow, ENNReal.ofReal_rpow_of_nonneg hd.le (by norm_num)]
+    have hsqrt : 0 < Real.sqrt d := Real.sqrt_pos.mpr hd
+    rw [hpow _ _ hwp, hpow _ _ hw, hsub, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hfactor,
+      ENNReal.ofReal_inv_of_pos hsqrt, ← mul_assoc,
+      ENNReal.inv_mul_cancel ((ENNReal.ofReal_pos.mpr hsqrt).ne') ENNReal.ofReal_ne_top, one_mul]
+    rfl
+  · have hwp : ¬ AEStronglyMeasurable (w ∘ P) (volume.restrict s) := mt hMeasIff.mp hw
+    rw [eLpNorm_of_not_aestronglyMeasurable hwp, eLpNorm_of_not_aestronglyMeasurable hw,
+      ENNReal.mul_top (ENNReal.ofReal_pos.mpr (inv_pos.mpr (Real.sqrt_pos.mpr hd))).ne']
 
 private theorem inverse_sqrt_backward_det (u : ℝ) :
     (Real.sqrt (Real.exp (-(3 * u / 2))))⁻¹ = Real.exp (3 * u / 4) := by
@@ -70,12 +389,13 @@ theorem eLpNorm_two_backward_flow
   have hdet (x : Plane) (hx : x ∈ s) : (Ju x u).det = Real.exp (-(3 * u / 2)) := by
     let g := fun t : ℝ ↦ Real.exp ((3 / 2) * t) * (Ju x t).det
     have hg (t : ℝ) (ht : t ∈ Icc 0 u) : HasDerivAt g 0 t := by
-      have h₁ := ((hasDerivAt_id t).const_mul (3 / 2 : ℝ)).exp
+      have h₁ : HasDerivAt (fun s : ℝ => Real.exp ((3 / 2) * s))
+          ((3 / 2) * Real.exp ((3 / 2) * t)) t := by
+        simpa only [id_eq, one_mul, mul_comm] using ((hasDerivAt_id t).const_mul (3 / 2 : ℝ)).exp
       have h₂ := CriticalEuler.Flow.determinant_derivative (hvar x hx t ht)
       rw [hdiv x hx t ht] at h₂
-      convert h₁.mul h₂ using 1
-      simp only [id_eq, mul_one]
-      ring
+      have hmul := h₁.fun_mul h₂
+      exact hmul.congr_deriv (by ring)
     have hdiff := (convex_Icc (0 : ℝ) u).norm_image_sub_le_of_norm_hasDerivWithin_le
       (f := g) (f' := fun _ ↦ 0) (C := 0) (fun t ht ↦ (hg t ht).hasDerivWithinAt)
       (fun _ _ ↦ by simp) ⟨le_rfl, hu⟩ ⟨hu, le_rfl⟩
@@ -122,7 +442,7 @@ theorem eLpNorm_two_normal_dilation
   have hdet : D.det = θ := by
     rw [CriticalEuler.Flow.determinant_entries, hval, hval]
     simp [CriticalEuler.Flow.xBasis, CriticalEuler.Flow.zBasis]
-  simpa only [Function.comp_apply, hval] using
+  simpa only [Function.comp_def, hval] using
     eLpNorm_two_pullback_of_constant_det (P := D) (J := fun _ ↦ D) hs hinj.injOn
       (fun p _ ↦ D.hasFDerivAt.hasFDerivWithinAt) hθ (fun _ _ ↦ hdet) w
 
@@ -142,13 +462,14 @@ theorem triangular_hasFDerivAt {β β' φ φ' : ℝ → ℝ} (p : Plane)
   have hφc := hφ.hasFDerivAt.comp p (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt
   have hp := hβc.mul (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt
   convert hp.prodMk hφc using 1
-  apply ContinuousLinearMap.ext
-  intro x
-  apply Prod.ext
-  · simp [triangularDerivative, ContinuousLinearMap.smul_apply, smul_eq_mul]
-    ring
-  · simp [triangularDerivative, ContinuousLinearMap.smul_apply, smul_eq_mul]
-    ring
+  · funext x; rfl
+  · apply ContinuousLinearMap.ext
+    intro x
+    apply Prod.ext
+    · simp [triangularDerivative, smul_eq_mul]
+      ring
+    · simp [triangularDerivative, smul_eq_mul]
+      ring
 
 /-- The shear derivative in the upper-right entry does not change the determinant. -/
 theorem triangularDerivative_det (β β' φ' : ℝ → ℝ) (p : Plane) :

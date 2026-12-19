@@ -29,7 +29,9 @@ theorem exists_analytic_extension_of_convex_factorial
       EqOn F f (S ∩ Metric.ball x r) := by
   let r : ℝ≥0 := ⟨1/(4*C),by positivity⟩
   have hr : 0 < r := by change 0 < 1/(4*C); positivity
-  have hSmall : C*(r : ℝ) ≤ 1/4 := le_of_eq (by dsimp [r]; field_simp)
+  have hSmall : C*(r : ℝ) ≤ 1/4 := by
+    change C * (1 / (4 * C)) ≤ 1 / 4
+    exact le_of_eq (by field_simp)
   let P : FormalMultilinearSeries ℝ E Z :=
     fun n => ((n.factorial : ℝ)⁻¹) • iteratedFDeriv ℝ n f x
   have hP (n : ℕ) : ‖P n‖ ≤ B*C^n := by
@@ -126,7 +128,7 @@ theorem exists_analytic_extension_of_convex_factorial
       have ht : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one,le_rfl⟩
       have hG : ContDiffOn ℝ (n+1) g (Icc (0 : ℝ) 1) := by
         exact (hg.of_le (by simpa using finite_le_infty (n+1))).mono hI
-      have hE := taylor_mean_remainder_bound zero_le_one hG ht (hCoef (n+1))
+      have hE := taylor_mean_remainder_bound hG ht (hCoef (n+1))
       have hg₁ : g 1 = f (x+y) := by simp [g,f₀,A,L,add_comm]
       rw [hg₁] at hE
       simp only [sub_zero,one_pow,mul_one] at hE

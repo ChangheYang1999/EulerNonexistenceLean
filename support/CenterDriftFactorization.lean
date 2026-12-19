@@ -65,9 +65,9 @@ theorem local_triangular_center_coefficients {n : ℕ} {g : Plane → Plane} {α
     have h := ((hasFDerivAt_snd (𝕜 := ℝ) (p := G 0)).comp 0 hGAt.hasFDerivAt).comp_hasDerivAt
       0 ((hasFDerivAt_prodMk_right (𝕜 := ℝ) (0 : ℝ) (0 : ℝ)).hasDerivAt)
     have hd : HasDerivAt f 0 0 := by
-      convert h using 1
+      refine h.congr_deriv ?_
       rw [ContinuousLinearMap.comp_apply]
-      change 0 = (fderiv ℝ G 0 (0,1)).2
+      change (fderiv ℝ G 0 (0,1)).2 = 0
       rw [hD]
     exact hd.deriv
   obtain ⟨A,hA,hAeq,hA0⟩ := normal_difference_factor hG.fst

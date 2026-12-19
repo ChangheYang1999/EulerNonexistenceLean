@@ -22,7 +22,7 @@ def incidenceGraph (V : Set X) : SimpleGraph (ArcNode V) where
     | .inl v,.inr E => v.1 ∈ closure E.1
     | .inr E,.inl v => v.1 ∈ closure E.1
     | _,_ => False
-  symm := by rintro (a | a) (b | b) <;> exact id
+  symm := ⟨by rintro (a | a) (b | b) <;> exact id⟩
   loopless := ⟨by rintro (a | a) h <;> exact h⟩
 
 def footprint {V : Set X} (a : ArcNode V) : Set X :=

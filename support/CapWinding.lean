@@ -148,7 +148,7 @@ theorem ClosedPair.bounded_component_of_nonzero_circulation (J : ClosedPair)
   have hC : ∀ x ∈ A, J.circulation x = J.circulation z := by
     let V := {x : A | J.circulation x = J.circulation z}
     have hCl (x : A) : ∀ᶠ y : A in 𝓝 x, J.circulation y = J.circulation x :=
-      (continuous_subtype_val.tendsto x).eventually (J.circulation_eventually_constant (hANot x x.2))
+      (continuous_subtypeVal.tendsto x).eventually (J.circulation_eventually_constant (hANot x x.2))
     have hV : IsClopen V := by
       constructor
       · rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
@@ -405,7 +405,7 @@ theorem level_cap_has_bounded_complementary_component
   have hComplexBound := Loop.bounded_component_of_nonzero_circulation hzLoop hWne
   have hx₀ : x₀ ∉ J := fun hx ↦ hzLoop (hTrace ▸ mem_image_of_mem e hx)
   refine ⟨x₀, hx₀, ?_⟩
-  have hImgA := e.continuous.image_connectedComponentIn_subset (show x₀ ∈ Jᶜ from hx₀)
+  have hImgA := e.continuous.continuousOn.image_connectedComponentIn_subset (show x₀ ∈ Jᶜ from hx₀)
   have hImgCompl : e '' Jᶜ = Loop.traceᶜ := by
     rw [hTrace, image_compl_eq e.bijective]
   rw [hImgCompl] at hImgA

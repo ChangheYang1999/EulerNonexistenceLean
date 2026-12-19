@@ -131,7 +131,7 @@ theorem global_uniform_joint_extension {Y : ℝ × ℝ → E} {K : Set (ℝ × �
     intro z hz
     have hzD : z ∈ D := mem_iUnion.mpr ⟨p,hz⟩
     dsimp only [G]
-    rw [dif_pos hzD]
+    rw [dite_eq_left hzD]
     let q := Classical.choose (mem_iUnion.mp hzD)
     have hq : z ∈ ball (realPair q.val) (2*r) := Classical.choose_spec (mem_iUnion.mp hzD)
     have h := eqOn_joint_overlap ((hH q).1.mono ball_subset_closedBall)

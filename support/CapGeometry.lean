@@ -417,7 +417,7 @@ theorem exists_stationary_foot_with_two_escaping_arms
     exact hCoV
   have hAE : ∀ᵐ p ∂((volume : Measure ℝ).prod volume), p ∉ bad := by
     rw [ae_iff]
-    simpa only [not_not] using hbad
+    simpa only [not_not, Set.ofPred_mem_eq, ← Measure.volume_eq_prod] using hbad
   have hslices : ∀ᵐ t ∂(volume : Measure ℝ), ∀ᵐ b ∂(volume : Measure ℝ), (b, t) ∉ bad :=
     (Measure.ae_ae_comm hbadm.compl).mp (Measure.ae_ae_of_ae_prod hAE)
   have hI : (volume : Measure ℝ) (Ioo l r) ≠ 0 :=
@@ -490,7 +490,7 @@ theorem exists_positive_transverse_value_avoiding
   have hforbidden : (volume : Measure ℝ) (forbidden : Set ℝ) = 0 :=
     forbidden.finite_toSet.countable.measure_zero volume
   have hnull : (volume : Measure ℝ) special = 0 := by
-    apply le_antisymm _ (zero_le _)
+    apply le_antisymm _ bot_le
     calc
       (volume : Measure ℝ) special ≤ (volume : Measure ℝ) bad + volume (forbidden : Set ℝ) :=
         measure_union_le _ _
@@ -500,7 +500,7 @@ theorem exists_positive_transverse_value_avoiding
   have hjm : (volume : Measure ℝ) J ≠ 0 := isOpen_Ioo.measure_ne_zero volume hj
   have hae : ∀ᵐ y ∂(volume : Measure ℝ), y ∉ special := by
     rw [ae_iff]
-    simpa only [not_not] using hnull
+    simpa only [not_not, Set.ofPred_mem_eq] using hnull
   obtain ⟨y, hy, hyn⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae hjm (ae_restrict_of_ae hae)
   have hqc : ContinuousOn q (uIcc l r) := by simpa [uIcc_of_le hlr.le] using hcont
   have hyspan : y ∈ uIcc (q l) (q r) := ⟨hy.1.le, hy.2.le⟩

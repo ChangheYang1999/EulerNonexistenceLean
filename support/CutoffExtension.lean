@@ -26,19 +26,19 @@ theorem exists_physical_zero_extension {Y : Plane → Plane} {l r : Plane} {K : 
     (chart.smooth.contDiffAt (chart.open_domain.mem_nhds (chart.contains_rect hp))).of_le (by norm_num)
   have hFcomp (p : Plane) (hp : p ∈ Icc l r) : F (Y p) = f p := by
     let h : Y p ∈ Y '' Icc l r := ⟨p, hp, rfl⟩
-    rw [show F (Y p) = f h.choose from dif_pos h]
+    rw [show F (Y p) = f h.choose from dite_eq_left h]
     congr 1
     exact chart.injective_on h.choose_spec.1 hp h.choose_spec.2
   have hFzero (q : Plane) (hq : q ∉ Y '' K) : F q = 0 := by
     by_cases h : q ∈ Y '' Icc l r
-    · rw [show F q = f h.choose from dif_pos h]
+    · rw [show F q = f h.choose from dite_eq_left h]
       by_contra hn
       exact hq ⟨h.choose, hsupport hn, h.choose_spec.2⟩
-    · exact dif_neg h
+    · exact dite_eq_right h
   have hKY : IsClosed (Y '' K) :=
     (hK.image_of_continuousOn
       (fun p hp => (hAt p (interior_subset (hKin hp))).continuousAt.continuousWithinAt)).isClosed
-  refine ⟨F, contDiff_iff_contDiffAt.mpr ?_, fun q hq => dif_neg hq, ?_⟩
+  refine ⟨F, contDiff_iff_contDiffAt.mpr ?_, fun q hq => dite_eq_right hq, ?_⟩
   · intro q
     by_cases hq : q ∈ Y '' K
     · obtain ⟨p, hp, rfl⟩ := hq

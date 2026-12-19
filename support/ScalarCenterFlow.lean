@@ -20,6 +20,7 @@ private theorem exists_bounded_ode_on_symmetric_interval
     refine ⟨fun _ _ ↦ hLip.lipschitzOnWith, fun _ _ ↦ continuousOn_const,
       fun _ _ y _ ↦ hBound y, ?_⟩
     simp [t₀, R]
+    exact (Nonneg.coe_mul M ⟨T, hT.le⟩).ge
   obtain ⟨γ, hγ₀, hD⟩ := H.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
   exact ⟨γ, hγ₀, fun u hu ↦
     (hD u (Ioo_subset_Icc_self hu)).hasDerivAt (Icc_mem_nhds hu.1 hu.2)⟩
@@ -96,7 +97,7 @@ theorem exists_global_autonomous_flow
   have hShift (t : ℝ) :
       HasDerivAt (fun t ↦ Φ x (u + t)) (g (Φ x (u + t))) t := by
     have he : HasDerivAt (fun v : ℝ ↦ u + v) 1 t := (hasDerivAt_id t).const_add u
-    simpa only [Function.comp_apply, one_smul] using (hD x (u + t)).scomp t he
+    simpa only [Function.comp_def, one_smul] using (hD x (u + t)).scomp t he
   have heq : (fun t ↦ Φ x (u + t)) = Φ (Φ x u) :=
     global_autonomous_unique hLip hShift (hD _) (t := 0) (by simp only [add_zero, h₀])
   exact congrFun heq v
@@ -112,8 +113,15 @@ theorem clampedBackward_eq {f : ℝ → ℝ} {left right x : ℝ} (h : left ≤ 
 theorem clampedBackward_lipschitz {f : ℝ → ℝ} {left right : ℝ} {K : ℝ≥0}
     (h : left ≤ right) (hf : LipschitzOnWith K f (Icc left right)) :
     LipschitzWith K (clampedBackward f h) := by
-  simpa only [clampedBackward, Function.comp_apply, Set.restrict_apply, mul_one] using
-    hf.to_restrict.neg.comp (LipschitzWith.projIcc h)
+  intro x y
+  calc
+    edist (clampedBackward f h x) (clampedBackward f h y)
+      = edist (f (projIcc left right h x)) (f (projIcc left right h y)) := edist_neg_neg _ _
+    _ ≤ K * edist (projIcc left right h x : ℝ) (projIcc left right h y : ℝ) :=
+      hf (projIcc left right h x).2 (projIcc left right h y).2
+    _ ≤ K * edist x y := by
+      gcongr
+      simpa only [one_mul, ENNReal.coe_one, Subtype.edist_eq] using LipschitzWith.projIcc h x y
 
 theorem clampedBackward_bounded {f : ℝ → ℝ} {left right : ℝ} (h : left ≤ right)
     (hf : ContinuousOn f (Icc left right)) :
@@ -130,7 +138,7 @@ theorem interval_lipschitz_of_derivative_bound
     (hD : ∀ t ∈ Icc left right, HasDerivAt f (df t) t)
     (hBound : ∀ t ∈ Icc left right, ‖df t‖ ≤ K) :
     LipschitzOnWith K f (Icc left right) := by
-  apply (convex_Icc left right).lipschitzOnWith_of_nnnorm_fderiv_le (𝕜 := ℝ)
+  apply (convex_Icc left right).lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
   · exact fun t ht ↦ (hD t ht).differentiableAt
   · intro t ht
     apply NNReal.coe_le_coe.mp
@@ -204,7 +212,7 @@ theorem autonomous_flow_distance_lower
   have hΨ₀ (x : E) : Ψ x 0 = x := by simp [Ψ, h₀]
   have hΨD (x : E) (t : ℝ) : HasDerivAt (Ψ x) ((fun z ↦ -g z) (Ψ x t)) t := by
     have h := (hD x (-t)).scomp t ((hasDerivAt_id t).neg)
-    simpa only [Ψ, Function.comp_apply, id_eq, neg_smul, one_smul] using h
+    simpa only [Ψ, Function.comp_def, id_eq, neg_smul, one_smul] using h
   have hInv (x : E) : Ψ (Φ x u) u = x := by
     change Φ (Φ x u) (-u) = x
     rw [← hAdd, add_neg_cancel, h₀]

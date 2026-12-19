@@ -93,8 +93,14 @@ theorem chart_finite_commuted_characteristic
   have hCont (i : ℕ) (hi : i ≤ j) : ContinuousOn
       (fun z : ℝ × ℝ => B z.2 ^ i • iteratedDeriv i (HS z.2) (B z.2*z.1))
       (Icc l r ×ˢ Icc 0 U) := by
-    have h := (hβC.pow i).smul ((hH i hi).continuousOn.comp hχC hFlowP)
-    simpa only [normalJet, backwardChart, HS, B, e, Function.comp_def, mul_comm] using h
+    have h1 : ContinuousOn (fun z : ℝ × ℝ => β z.2 p.2 ^ i) (Icc l r ×ˢ Icc 0 U) := hβC.pow i
+    have h2 : ContinuousOn (fun z : ℝ × ℝ => normalJet i H (backwardChart (β z.2) (φ z.2) (z.1, p.2)))
+        (Icc l r ×ˢ Icc 0 U) := (hH i hi).continuousOn.comp hχC hFlowP
+    have h : ContinuousOn
+        (fun z : ℝ × ℝ => β z.2 p.2 ^ i • normalJet i H (backwardChart (β z.2) (φ z.2) (z.1, p.2)))
+        (Icc l r ×ˢ Icc 0 U) :=
+      h1.fun_smul h2
+    simpa only [normalJet, backwardChart, HS, B, mul_comm] using h
   have hEq (x : ℝ) (hx : x ∈ Ioo l r) :
       YS U (B U*x) = YS 0 x - ∫ u in 0..U, HS u (B u*x) := by
     simpa only [YS, HS, B, backwardChart, hφ0, mul_comm] using

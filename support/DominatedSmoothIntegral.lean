@@ -118,8 +118,12 @@ theorem parameter_integral_iteratedFDeriv
       (value_measurable (hM 0 le_rfl x hx))
       ((hBound 0 le_rfl).mono fun t ht => by simpa using ht x hx)
     let L := (continuousMultilinearCurryFin0 ℝ X Y).symm.toLinearIsometry.toContinuousLinearMap
-    simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_apply, L] using
-      (L.integral_comp_comm hFint).symm
+    have heq := (L.integral_comp_comm hFint).symm
+    change (continuousMultilinearCurryFin0 ℝ X Y).symm (∫ t, F x t ∂μ) =
+      ∫ t, (continuousMultilinearCurryFin0 ℝ X Y).symm (F x t) ∂μ at heq
+    rw [iteratedFDeriv_zero_eq_comp]
+    exact heq.trans (by
+      congr 1)
   | succ n ih =>
     intro Y _ _ _ F bound hSmooth hM hInt hBound x hx
     let G := fun (x : X) (t : T) => fderiv ℝ (F · t) x

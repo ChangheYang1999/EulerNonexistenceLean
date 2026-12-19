@@ -16,7 +16,7 @@ private theorem scaled_jet_derivative {f : ℝ → E} {b β : ℝ} {n : ℕ}
     (h : DifferentiableAt ℝ (iteratedDeriv n f) (β * b)) :
     HasDerivAt (fun x => β ^ n • iteratedDeriv n f (β * x))
       (β ^ (n + 1) • iteratedDeriv (n + 1) f (β * b)) b := by
-  simpa only [Function.comp_def, smul_smul, pow_succ, iteratedDeriv_succ] using
+  simpa only [Function.comp_def, Pi.smul_def, smul_smul, pow_succ, iteratedDeriv_succ] using
     (h.hasDerivAt.scomp b (by simpa using (hasDerivAt_id b).const_mul β)).const_smul (β ^ n)
 
 /-- Integrate the genuine backward triangular transport on its finite time segment.
@@ -42,7 +42,7 @@ theorem triangular_transport_finite_characteristic
   have hYcont : ContinuousOn (Y ∘ P) (Icc 0 T) :=
     fun u hu => ((hD u hu).continuousWithinAt).mono Icc_subset_Ici_self
   have hCompat : ContinuousOn (fun u => -W (P u)) (uIcc 0 T) := by
-    simpa only [uIcc_of_le hT, P] using hCont.neg
+    simpa only [uIcc_of_le hT, P, Pi.neg_def] using hCont.neg
   have hInt := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hT hYcont
     (fun u hu => (hD u (Ioo_subset_Icc_self hu)).mono (fun x hx => hu.1.le.trans hx.le))
     hCompat.intervalIntegrable
@@ -126,7 +126,7 @@ theorem infinite_commuted_characteristic
       _ ≤ (Real.exp (-κ * u)) ^ n * C :=
         mul_le_mul (pow_le_pow_left₀ (hβ u hu).1 (hβ u hu).2 n) hz (norm_nonneg _) (by positivity)
       _ = _ := by
-        rw [← Real.exp_nat_mul, mul_comm _ C]
+        rw [← Real.exp_natCast_mul, mul_comm _ C]
         congr 2
         dsimp [a]
         ring

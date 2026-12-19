@@ -55,7 +55,7 @@ theorem regular_level_identity {B₁ B₂ q : Scalar} {p : Plane}
     (hq₁.pow 2).add (hq₂.pow 2)
   have hf : DifferentiableAt ℝ (levelFactor B₁ B₂ q) p := by
     unfold levelFactor
-    simpa only [div_eq_mul_inv] using hn.mul (hd.inv hr)
+    simpa only [div_eq_mul_inv, Pi.mul_def, Pi.inv_def] using hn.mul (hd.inv hr)
   have hreg : ∀ᶠ x in 𝓝 p, first q x ^ 2 + second q x ^ 2 ≠ 0 :=
     hd.continuousAt.eventually (isOpen_ne.mem_nhds hr)
   have ee₁ : B₁ =ᶠ[𝓝 p] (-second q) * levelFactor B₁ B₂ q := by

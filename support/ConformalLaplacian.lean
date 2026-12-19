@@ -55,7 +55,7 @@ private lemma hessian_similarity (H : ℂ →L[ℝ] ℂ →L[ℝ] ℝ) (a : ℂ)
     rw [h₂]
     congr
     · rw [h₁]
-  simp only [map_add,map_smul,ContinuousLinearMap.add_apply,ContinuousLinearMap.smul_apply,
+  simp only [map_add,map_smul,add_apply,smul_apply,
     smul_eq_mul,normSq_apply]
   ring
 
@@ -105,7 +105,7 @@ theorem laplacian_zero_edge_reduction
   · have hd : AnalyticAt ℝ (deriv F) p := hF.deriv.restrictScalars
     have hr := (Complex.reCLM.analyticAt (deriv F p)).comp hd
     have hi := (Complex.imCLM.analyticAt (deriv F p)).comp hd
-    simpa only [a,normSq_apply,Function.comp_apply] using (hr.mul hr).add (hi.mul hi) |>.mul (hV.comp hFR)
+    exact ((hr.mul hr).add (hi.mul hi)).mul (hV.comp hFR)
 
 end
 

@@ -56,7 +56,7 @@ theorem actual_inlet_section_coordinates
     change I (γ 0) = (0,0)
     rw [hp]
     exact hH.localInverse_apply_image hDE hN
-  have hStrict := hH.hasStrictFDerivAt' hDE hN
+  have hStrict := hH.hasStrictFDerivAt hDE hN
   have hID : HasFDerivAt I (E.symm : Flow.End) (H (0,0)) :=
     hStrict.to_localInverse.hasFDerivAt
   have hIDγ : HasFDerivAt I (E.symm : Flow.End) (γ 0) := hp.symm ▸ hID

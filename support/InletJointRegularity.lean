@@ -26,7 +26,9 @@ theorem analyticAt_fiberDeriv {X E : Type*} [NormedAddCommGroup X] [NormedSpace 
     {F : X × ℂ → E} {p : X × ℂ} (hF : AnalyticAt ℂ F p) (n : ℕ) :
     AnalyticAt ℂ (fiberDeriv n F) p := by
   induction n generalizing p with
-  | zero => simpa [fiberDeriv] using hF
+  | zero =>
+    have heq : fiberDeriv 0 F = F := funext fun q => by simp [fiberDeriv]
+    rwa [heq]
   | succ n ih =>
     let D := fun q : X × ℂ => fderiv ℂ (fiberDeriv n F) q (0,1)
     let e : ((X × ℂ) →L[ℂ] E) →L[ℂ] E := ContinuousLinearMap.apply ℂ E (0,1)
@@ -40,7 +42,7 @@ theorem analyticAt_fiberDeriv {X E : Type*} [NormedAddCommGroup X] [NormedSpace 
     have hfd : HasFDerivAt (fiberDeriv n F) (fderiv ℂ (fiberDeriv n F) q) q :=
       (ih hq).differentiableAt.hasFDerivAt
     have hd : HasDerivAt (fun z : ℂ => fiberDeriv n F (q.1,z)) (D q) q.2 :=
-      by simpa only [Function.comp_apply, D] using hfd.comp_hasDerivAt q.2 hlin
+      by simpa only [Function.comp_def, D] using hfd.comp_hasDerivAt q.2 hlin
     exact hd.deriv.symm.trans (by simp [fiberDeriv, iteratedDeriv_succ])
 
 private abbrev Parameters := Fin 6 → ℂ
@@ -60,7 +62,7 @@ private theorem analyticAt_complexCorrection {G : ℂ × ℂ → ℂ} {q : Domai
     (ContinuousLinearMap.snd ℂ Parameters ℂ).analyticAt q
   have hs : AnalyticAt ℂ sample q := (hc 0).prod (hz.mul (hc 1))
   have hG' : AnalyticAt ℂ (fun x => fderiv ℂ G (sample x)) q := hG.fderiv.comp hs
-  let eval := (ContinuousLinearMap.apply ℂ ℂ (E := ℂ × ℂ)).flip
+  let eval := (ContinuousLinearMap.apply ℂ ℂ (E' := ℂ × ℂ)).flip
   have heval {v : Domain → ℂ × ℂ} (hv : AnalyticAt ℂ v q) :
       AnalyticAt ℂ (fun x => fderiv ℂ G (sample x) (v x)) q :=
     (eval.analyticAt_bilinear _).comp (hG'.prod hv)
@@ -104,7 +106,7 @@ private theorem normal_realCorrection_eq_fiberDeriv {G : ℂ × ℂ → ℂ}
   have hF : AnalyticOnNhd ℂ F U := by
     intro z hz
     exact (analyticAt_complexCorrection (show AnalyticAt ℂ G (sample (parameters τ h a d t,z))
-        from by simpa [sample, parameters] using hz)).comp (analyticAt_const.prod analyticAt_id)
+        from by simpa [sample, parameters] using (show AnalyticAt ℂ G (τ t, z * h t) from hz))).comp (analyticAt_const.prod analyticAt_id)
   have heq : realCorrection G τ h a d t =ᶠ[𝓝 b] (fun x : ℝ => F (x : ℂ)) := by
     have hOpen : IsOpen (((↑) : ℝ → ℂ) ⁻¹' U) := hU.preimage Complex.continuous_ofReal
     filter_upwards [hOpen.mem_nhds (show b ∈ ((↑) : ℝ → ℂ) ⁻¹' U from hb)] with x hx

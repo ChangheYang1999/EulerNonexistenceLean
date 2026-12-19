@@ -435,7 +435,7 @@ theorem measure_forward_trapped_eq_zero {α : Type*} [MeasurableSpace α]
   have hlim : Tendsto (fun n : ℕ ↦ r ^ n * μ A) atTop (𝓝 0) := by
     simpa using
       ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr) (Or.inr hA)
-  apply le_antisymm ?_ (zero_le _)
+  apply le_antisymm ?_ (zero_le)
   apply ge_of_tendsto' hlim
   intro n
   apply (measure_mono ?_).trans (hscale n)

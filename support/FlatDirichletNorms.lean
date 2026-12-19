@@ -50,7 +50,9 @@ theorem rectL2_add_le {a b : Plane} {u v : Scalar} (hu : Continuous u) (hv : Con
   rw [rectL2_norm_toLp (hu.add hv),rectL2_norm_toLp hu,rectL2_norm_toLp hv]
   have hU := rectangle_memLp (a := a) (b := b) hu
   have hV := rectangle_memLp (a := a) (b := b) hv
-  simpa only [MemLp.toLp_add] using norm_add_le (hU.toLp u) (hV.toLp v)
+  have hadd := norm_add_le (hU.toLp u) (hV.toLp v)
+  rw [← MemLp.toLp_add] at hadd
+  exact hadd
 
 theorem rectL2_sum_le {ι : Type*} {a b : Plane} (s : Finset ι) {u : ι → Scalar}
     (hu : ∀ i ∈ s, Continuous (u i)) :
@@ -64,9 +66,8 @@ theorem rectL2_sum_le {ι : Type*} {a b : Plane} (s : Finset ι) {u : ι → Sca
     have hSum : (∑ j ∈ s,u j) = fun p => ∑ j ∈ s,u j p := by
       funext p
       rw [Finset.sum_apply]
-    have hS : Continuous (∑ j ∈ s,u j) := by
-      rw [hSum]
-      exact continuous_finset_sum s hC
+    have hS : Continuous (∑ j ∈ s,u j) :=
+      Finset.sum_induction u Continuous (fun _ _ => Continuous.add) continuous_const hC
     have hT := rectL2_add_le (a := a) (b := b) (hu i (mem_insert_self _ _)) hS
     exact hT.trans (add_le_add_right (ih hC) _)
 
@@ -99,14 +100,15 @@ theorem rectL2_mul_of_abs_le {a b : Plane} {u v : Scalar} {C : ℝ}
 theorem rectL2_abs_bound {a b : Plane} {u : Scalar} {C : ℝ}
     (hC : 0 ≤ C) (hu : Continuous u) (hBound : ∀ p ∈ Icc a b, |u p| ≤ C) :
     rectL2 a b u ≤ C*rectL2 a b (fun _ => 1) := by
-  simpa only [mul_one] using (rectL2_mul_of_abs_le (v := (1 : Scalar))
-    hC hu continuous_const hBound)
+  have h := rectL2_mul_of_abs_le (v := fun _ => (1 : ℝ)) hC hu continuous_const hBound
+  have heq : (u * fun _ => (1 : ℝ)) = u := by funext x; exact mul_one (u x)
+  rwa [heq] at h
 
 theorem flatH2_integrand_eq_jet_sum {u : Scalar} {p : Plane} (hu : ContDiffAt ℝ 2 u p) :
     flatH2Integrand u p = ∑ J : JetIndex, jet J u p^2 := by
   simp only [JetIndex,Fintype.sum_option,Fintype.sum_sum_type,Fintype.sum_bool,
     Fintype.sum_prod_type,jet,D,flatH2Integrand,hessianSquares]
-  simp only [if_true, Bool.false_eq_true, if_false]
+  simp only [ite_true, Bool.false_eq_true, ite_false]
   rw [← first_second hu]
   ring
 
@@ -151,6 +153,7 @@ theorem rectL2_le_H2 {u : Scalar} {a b : Plane} (hu : ContDiff ℝ 2 u) :
   apply integral_mono_ae (rectangle_integrable (hu.continuous.pow 2))
     (rectangle_integrable (flatH2_integrand_continuous hu))
   exact Eventually.of_forall fun p => by
+    change u p ^ 2 ≤ flatH2Integrand u p
     unfold flatH2Integrand hessianSquares
     nlinarith only [sq_nonneg (first u p),sq_nonneg (second u p),
       sq_nonneg (first (first u) p), sq_nonneg (first (second u) p),

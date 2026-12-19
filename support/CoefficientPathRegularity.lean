@@ -46,7 +46,7 @@ noncomputable def pathwiseOperator :
         intro d e
         change pathwiseMap (d + e) = pathwiseMap d + pathwiseMap e
         ext x t
-        simp only [ContinuousLinearMap.add_apply, ContinuousMap.add_apply, pathwiseMap_apply]
+        simp only [add_apply, add_apply, pathwiseMap_apply]
       map_smul' := by
         intro c d
         change pathwiseMap (c • d) = c • pathwiseMap d
@@ -101,7 +101,7 @@ theorem hasFDerivAt_path_of_pointwise
     exact h.trans (hBall hz).2.le
   have h := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le hG hBound
     (convex_ball x r) (mem_ball_self hr) hy
-  rw [ContinuousMap.sub_apply, ContinuousMap.sub_apply, pathwiseOperator_apply]
+  rw [sub_apply, sub_apply, pathwiseOperator_apply]
   have he : g y - g x = f y t - f x t - (D x t) (y - x) := by
     dsimp [g]
     rw [map_sub]
@@ -137,15 +137,20 @@ theorem contDiffOn_path_of_joint_derivatives
   | zero =>
     apply contDiffOn_zero.mpr
     apply ContinuousMap.continuousOn_of_continuousOn_uncurry
-    have h := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => X) Y
+    have hcomp := (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => X) Y
       (fun _ => (0 : X))).continuous.comp_continuousOn (hJoint 0 le_rfl)
-    simpa only [Function.comp_def, iteratedFDeriv_zero_apply] using h
+    exact hcomp.congr (fun p _ => by
+      change f p.1 p.2 = (iteratedFDeriv ℝ 0 (fun x => f x p.2) p.1) (fun _ => 0)
+      rw [iteratedFDeriv_zero_apply])
   | succ k ih =>
     let F := fun (x : X) (t : T) => fderiv ℝ (fun y => f y t) x
     have hF : ContinuousOn (Function.uncurry F) (s ×ˢ univ) := by
-      have h := (continuousMultilinearCurryFin1 ℝ X Y).continuous.comp_continuousOn
+      have hcomp := (continuousMultilinearCurryFin1 ℝ X Y).continuous.comp_continuousOn
         (hJoint 1 (Nat.succ_le_succ (Nat.zero_le k)))
-      simpa only [Function.comp_def, Function.uncurry, fderiv_as_curried_one] using h
+      exact hcomp.congr (fun p _ => by
+        change fderiv ℝ (fun y => f y p.2) p.1 =
+          continuousMultilinearCurryFin1 ℝ X Y (iteratedFDeriv ℝ 1 (fun x => f x p.2) p.1)
+        exact (fderiv_as_curried_one p.1).symm)
     let D : X → C(T, X →L[ℝ] Y) := fun x =>
       if hx : x ∈ s then
         ⟨F x, by
@@ -153,7 +158,8 @@ theorem contDiffOn_path_of_joint_derivatives
           exact hF.comp_continuous hc (fun t => ⟨hx, trivial⟩)⟩
       else 0
     have hVal (x : X) (hx : x ∈ s) (t : T) : D x t = F x t := by
-      simp [D, hx]
+      simp only [D, dite_eq_left hx]
+      rfl
     have hD : ContinuousOn D s := by
       apply ContinuousMap.continuousOn_of_continuousOn_uncurry
       exact hF.congr (by

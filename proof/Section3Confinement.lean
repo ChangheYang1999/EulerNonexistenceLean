@@ -630,12 +630,12 @@ theorem lemma14_confinement {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
       · have hsS : s_minus ∈ chart.geom.S := by
           by_contra hnS
           apply hp_star_not_ZFE
-          exact Or.inl <| Or.inr (by simp only [E_left, if_neg hnS]; exact ⟨hInQ₂.1, hs_eq⟩)
+          exact Or.inl <| Or.inr (by simp only [E_left, ite_eq_right hnS]; exact ⟨hInQ₂.1, hs_eq⟩)
         exact ⟨hs_eq ▸ hsS, hI_mem⟩
       · have hsS : s_plus ∈ chart.geom.S := by
           by_contra hnS
           apply hp_star_not_ZFE
-          exact Or.inr (by simp only [E_right, if_neg hnS]; exact ⟨hInQ₂.1, hs_eq⟩)
+          exact Or.inr (by simp only [E_right, ite_eq_right hnS]; exact ⟨hInQ₂.1, hs_eq⟩)
         exact ⟨hs_eq ▸ hsS, hI_mem⟩
     have hp_star_pair : p_star = (p_star.1, p_star.2) := rfl
     have hb_star_Ioo : p_star.1 ∈ Ioo (-chart.b_star) chart.b_star := by
@@ -735,7 +735,7 @@ theorem lemma14_confinement {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
       rcases ((eventually_le_atBot (0 : ℝ)).and hEv1).exists with ⟨T, hT1, hT2⟩
       exact ⟨T, hT1, hT2⟩
     have hDist_cont : ContinuousOn (fun t => |s_t t - s_x|) (Icc T 0) :=
-      ((hs_t_cont.mono fun _ ht => ht.2).sub continuousOn_const).abs
+      ((hs_t_cont.mono fun (_ : ℝ) (ht : _ ∈ Icc T 0) => ht.2).sub continuousOn_const).abs
     have hHalf_mem : ε / 2 ∈ Icc |s_t T - s_x| |s_t 0 - s_x| := ⟨hT_dist.le, by linarith⟩
     obtain ⟨t₁, ht₁_Icc, ht₁_eq⟩ := intermediate_value_Icc hT_le hDist_cont hHalf_mem
     let p_t₁ := chart.X_inv (F.flow x t₁)
@@ -832,9 +832,10 @@ theorem lemma14_confinement {L : ℝ} (hL : 0 < L) {U Ω Ψ : Scalar}
       have hDense := (lemma8_part_i_dense_regular_values hL hU).2
       let W_val : Set (Ioi (0 : ℝ)) := {y : Ioi (0 : ℝ) | y.1 ∈ Ioo (angularMomentumSq U (chart.X p'))
         (angularMomentumSq U (chart.X q'))}
-      have hW_open : IsOpen W_val := isOpen_Ioo.preimage continuous_subtype_val
-      have hMid_pos : 0 < (angularMomentumSq U (chart.X p') + angularMomentumSq U (chart.X q')) / 2 := by linarith
-      have hW_ne : W_val.Nonempty := ⟨⟨_, hMid_pos⟩, ⟨by linarith, by linarith⟩⟩
+      have hW_open : IsOpen W_val := isOpen_Ioo.preimage continuous_subtypeVal
+      let mid := (angularMomentumSq U (chart.X p') + angularMomentumSq U (chart.X q')) / 2
+      have hMid_pos : 0 < mid := by dsimp [mid]; linarith
+      have hW_ne : W_val.Nonempty := ⟨⟨mid, hMid_pos⟩, ⟨by dsimp [mid]; linarith, by dsimp [mid]; linarith⟩⟩
       obtain ⟨⟨c, hc_pos⟩, hcIoo, hcReg⟩ := hDense.inter_open_nonempty W_val hW_open hW_ne
       obtain ⟨z, hz, hz_eq⟩ := hIcc_img ⟨hcIoo.1.le, hcIoo.2.le⟩
       have hz_eq' : angularMomentumSq U (chart.X z) = c := hz_eq

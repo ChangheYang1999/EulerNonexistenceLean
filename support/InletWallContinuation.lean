@@ -44,7 +44,8 @@ private theorem stationary_ray_from_comparison
     hU hV hU₀ (hIntro ▸ hE) (hAgree.mono (fun p h => congrArg E h)) hSmoothZeroes
   refine ⟨v,hv,hvA, hvZ.mono (fun x hx => ?_)⟩
   apply E.injective
-  simpa only [map_zero] using hx
+  rw [map_zero]
+  exact hx
 
 private theorem stationary_interval_from_ray {f t : ℝ → ℝ}
     (ht₀ : t 0 = 0) (ht : ContDiffAt ℝ 1 t 0)
@@ -118,11 +119,9 @@ theorem stationary_interval_across_analytic_chart_wall
       (hasFDerivAt_prodMk_right (𝕜 := ℝ) (0 : ℝ) (0 : ℝ)).hasDerivAt
     have hActual : HasDerivAt (fun b => W (0,b)) (fderiv ℝ W p₀ zBasis) 0 :=
       (hW.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt 0 hLine
-    have hVelocity : HasDerivAt (fun b => ((3/2 : ℝ)*b) • deriv γ b)
-        ((3/2 : ℝ) • deriv γ 0) 0 := by
-      have h := ((hasDerivAt_id (0 : ℝ)).const_mul (3/2 : ℝ)).smul
-        (hΓA.deriv.differentiableAt.hasDerivAt)
-      simpa only [id_eq,mul_one,mul_zero,zero_smul,zero_add,add_zero] using h
+    have hVelocity := ((hasDerivAt_id (0 : ℝ)).const_mul (3/2 : ℝ)).smul
+      (hΓA.deriv.differentiableAt.hasDerivAt)
+    simp only [id_eq, mul_one, mul_zero, zero_smul, zero_add] at hVelocity
     have hVEq : (fun b => W (0,b)) =ᶠ[𝓝 (0 : ℝ)]
         (fun b => ((3/2 : ℝ)*b) • deriv γ b) :=
       hInv.mono (fun b hb => by simpa only [W,Function.comp_apply,hXwall] using hb)
@@ -142,7 +141,7 @@ theorem stationary_interval_across_analytic_chart_wall
     have hR' : ContDiffAt ℝ 2 R (H p₀) := hH.to_localInverse hHD (by norm_num)
     have hR : ContDiffAt ℝ 2 R p₀ := hH₀' ▸ hR'
     have hRinv' : (H ∘ R) =ᶠ[𝓝 (H p₀)] id :=
-      (hH.hasStrictFDerivAt' hHD (by norm_num : (2 : WithTop ℕ∞) ≠ 0)).eventually_right_inverse
+      (hH.hasStrictFDerivAt hHD (by norm_num : (2 : WithTop ℕ∞) ≠ 0)).eventually_right_inverse
     have hRinv : (H ∘ R) =ᶠ[𝓝 p₀] id := hH₀' ▸ hRinv' 
     let Z : ℝ → Plane := fun t => (0,t)
     let g : ℝ → Plane := R ∘ Z

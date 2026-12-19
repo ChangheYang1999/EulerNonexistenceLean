@@ -34,7 +34,7 @@ private theorem half_inset_ratio {n : ℕ} (hn : 1 ≤ n) {σ : ℝ} (hσ : 0 < 
     (Real.add_one_le_exp ((n:ℝ)⁻¹)) k
   rw [hRat]
   apply hPow.trans
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   apply Real.exp_le_exp.mpr
   have h : (k:ℝ)/(n:ℝ) ≤ 1 := (div_le_one hn₀).mpr (by exact_mod_cast hk)
   simpa only [div_eq_mul_inv,mul_comm] using h

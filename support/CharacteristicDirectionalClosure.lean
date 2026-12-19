@@ -62,8 +62,8 @@ theorem directional_gain_from_characteristic
     have hcast : (N₂ : ℝ) ≤ n := by exact_mod_cast hn₂
     have hN := (div_lt_iff₀ hRate).mp (hN₂.trans_le hcast)
     linarith
-  have hEnvInt : IntegrableOn (coefficientEnvelope ε (6 * D) n) (Ioi 0) := by
-    simpa only [coefficientEnvelope, NormalKernel.kernel] using (hKernel n hn₀ hRateN).1
+  have hEnvInt : IntegrableOn (coefficientEnvelope ε (6 * D) n) (Ioi 0) :=
+    (hKernel n hn₀ hRateN).1
   have hRK : R ⊆ K := by
     intro p hp
     have hb : p.1 ∈ Ioo (-b₀ + σ) (b₀ - σ) := hp.1
@@ -84,7 +84,7 @@ theorem directional_gain_from_characteristic
     exact weighted_eLpNorm_H3_raw_le_M hs hU hV
   let B := fun p => ∑ i ∈ Finset.range 4, ‖iteratedFDeriv ℝ i w p‖
   have hB : ContinuousOn B K := by
-    apply continuousOn_finset_sum
+    apply continuousOn_finsetSum
     intro i hi p hp
     have hir : i ≤ 3 := by have := Finset.mem_range.mp hi; omega
     exact ((hU p hp).continuousAt_iteratedFDeriv (by exact_mod_cast hir)).norm.continuousWithinAt
@@ -114,9 +114,10 @@ theorem directional_gain_from_characteristic
   have hMeas (i : ℕ) (hi : i ≤ m) (p : Plane) (hp : p ∈ R) :
       AEStronglyMeasurable (fun u => iteratedFDeriv ℝ i (F · u) p) μ := by
     apply ContinuousOn.aestronglyMeasurable _ measurableSet_Ioi
-    rw [continuousOn_iff_continuous_restrict]
-    exact (hCont i (hi.trans hm)).comp (continuous_id.prodMk
-      (continuous_const (y := (⟨p,hRK hp⟩ : K))))
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact Continuous.comp (g := fun z : (Ioi (0 : ℝ)) × K => iteratedFDeriv ℝ i (F · z.1) z.2)
+      (f := fun u : Ioi (0 : ℝ) => (u, (⟨p, hRK hp⟩ : K)))
+      (hCont i (hi.trans hm)) (continuous_id.prodMk continuous_const)
   have hWeighted := (DifferentiatedCharacteristicIntegral.normalized_directional_integral_identity
     (isOpen_Ioo.prod isOpen_Ioo) (β := fun u s => Real.exp (L u s))
     n m σ v bound hId hSm hMeas (fun _ _ => hEnvInt.const_mul _)

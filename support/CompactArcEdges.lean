@@ -147,8 +147,8 @@ theorem IntervalEdge.connectedComponentIn_compl (E : IntervalEdge P V)
       · exact h
       · exact (y.2 (h.symm ▸ E.left_vertex)).elim
       · exact (y.2 (h.symm ▸ E.right_vertex)).elim
-  have hJOpen : IsOpen J := E.open_trace_isOpen.preimage continuous_subtype_val
-  have hJClosed : IsClosed J := hJClosedEq ▸ E.closed_trace_isClosed.preimage continuous_subtype_val
+  have hJOpen : IsOpen J := E.open_trace_isOpen.preimage continuous_subtypeVal
+  have hJClosed : IsClosed J := hJClosedEq ▸ E.closed_trace_isClosed.preimage continuous_subtypeVal
   have hJPre : IsPreconnected J := IsInducing.subtypeVal.isPreconnected_image.mp
     (hEqImg.symm ▸ E.open_trace_preconnected)
   have hJComp : connectedComponent (⟨x,hxD⟩ : D) = J :=

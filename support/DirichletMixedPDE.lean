@@ -204,7 +204,7 @@ theorem mixed_schrodinger_equation {u V g : Scalar} {a b : Plane} {l r : ℝ}
   have hB : Continuous B := by
     apply (((mixed_contDiff hu (i+2) j).continuous.comp hL).neg.add
       ((mixed_contDiff hg i j).continuous.comp hL)).add
-    exact continuous_finset_sum _ (fun s _ => continuous_finset_sum _ (fun t _ =>
+    exact continuous_finsetSum _ (fun s _ => continuous_finsetSum _ (fun t _ =>
       ((continuous_const.mul ((mixed_contDiff hV s t).continuous.comp hL)).mul
         ((mixed_contDiff hu (i-s) (j-t)).continuous.comp hL))))
   have hSide : EqOn A B (Ioo a.2 b.2) := by

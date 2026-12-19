@@ -100,7 +100,7 @@ private theorem Arm.path_near_foot {Φ : Plane → ℝ → Plane} {Y : ℝ → P
     isOpen_Iio.mem_nhds (Real.exp_pos _)
   filter_upwards [hBall] with s hs
   by_cases h : 0 < s
-  · rw [Arm.path, if_pos h]
+  · rw [Arm.path, ite_eq_left h]
     have hLog := Real.log_lt_log h hs
     rw [Real.log_exp] at hLog
     have hTime : P.exit + Real.log s / rate ≤ 0 := by
@@ -109,7 +109,7 @@ private theorem Arm.path_near_foot {Φ : Plane → ℝ → Plane} {Y : ℝ → P
     rw [P.collar _ hTime]
     have hEx : rate * (P.exit + Real.log s / rate) = rate * P.exit + Real.log s := by field_simp
     rw [hEx, Real.exp_add, Real.exp_log h, mul_assoc]
-  · simp only [Arm.path, if_neg h]
+  · simp only [Arm.path, ite_eq_right h]
 
 private theorem Arm.path_continuousOn {Φ : Plane → ℝ → Plane} {Y : ℝ → Plane} {rate : ℝ}
     {A J : Set Plane} (P : Arm Φ Y rate A J) (hRate : 0 < rate) (hY : ContinuousAt Y 0)
@@ -125,15 +125,15 @@ private theorem Arm.path_continuousOn {Φ : Plane → ℝ → Plane} {Y : ℝ �
       continuousAt_const.add ((Real.continuousAt_log he.ne').div_const _)
     have h' := hC.continuousAt.comp hT
     apply h'.congr
-    filter_upwards [isOpen_Ioi.mem_nhds he] with t ht
+    filter_upwards [Ioi_mem_nhds he] with t ht
     change Φ P.initial (P.exit + Real.log t / rate) = P.path t
     have ht' : 0 < t := ht
-    rw [Arm.path, if_pos ht']
+    rw [Arm.path, ite_eq_left ht']
 
 private theorem Arm.path_mem_at_interior {Φ : Plane → ℝ → Plane} {Y : ℝ → Plane} {rate : ℝ}
     {A J : Set Plane} (P : Arm Φ Y rate A J) (hRate : 0 < rate) {s : ℝ} (hs : s ∈ Ioo 0 1) :
     P.path s ∈ A := by
-  rw [Arm.path, if_pos hs.1]
+  rw [Arm.path, ite_eq_left hs.1]
   apply P.inside
   have h := div_neg_of_neg_of_pos (Real.log_neg hs.1 hs.2) hRate
   linarith only [h]
@@ -146,16 +146,16 @@ private theorem Arm.path_injectiveOn {Φ : Plane → ℝ → Plane} {Y : ℝ →
   rcases eq_or_lt_of_le hs.1 with hS | hS
   · rcases eq_or_lt_of_le ht.1 with hT | hT
     · exact hS.symm.trans hT
-    · rw [← hS, P.path_at_zero, Arm.path, if_pos hT] at he
+    · rw [← hS, P.path_at_zero, Arm.path, ite_eq_left hT] at he
       exact (hAvoid _ he.symm).elim
   · rcases eq_or_lt_of_le ht.1 with hT | hT
-    · rw [← hT, P.path_at_zero, Arm.path, if_pos hS] at he
+    · rw [← hT, P.path_at_zero, Arm.path, ite_eq_left hS] at he
       exact (hAvoid _ he).elim
-    · simp only [Arm.path, if_pos hS, if_pos hT] at he
+    · simp only [Arm.path, ite_eq_left hS, ite_eq_left hT] at he
       have hTimes := hInj he
       have hLog : Real.log s = Real.log t := by
         have h := add_left_cancel hTimes
-        rwa [div_left_inj' hRate.ne'] at h
+        rwa [div_left_inj₀ hRate.ne'] at h
       exact (Real.log_injOn_pos hS hT) hLog
 
 /-- If both arms of an interior stationary foot escape, the actual trajectories and foot
@@ -225,17 +225,17 @@ theorem escaping_arms_give_proper_crosscut
   have hLi : Function.Injective l := by
     intro u v he
     dsimp [l] at he
-    exact (div_left_inj' hs.1.ne').mp (sub_right_inj.mp he)
+    exact (div_left_inj₀ hs.1.ne').mp (sub_right_inj.mp he)
   have hRi : Function.Injective r := by
     intro u v he
     dsimp [r] at he
-    exact sub_left_inj.mp ((div_left_inj' (sub_pos.mpr hs.2).ne').mp he)
+    exact sub_left_inj.mp ((div_left_inj₀ (sub_pos.mpr hs.2).ne').mp he)
   have hCross (u v : ℝ) (hu : u < s) (hv : s < v) : L u ≠ R v := by
     have hu' : 0 < l u := sub_pos.mpr ((div_lt_one hs.1).mpr hu)
     have hv' : 0 < r v := div_pos (sub_pos.mpr hv) (sub_pos.mpr hs.2)
     intro he
     have he' : N.path (l u) = P.path (r v) := he
-    rw [Arm.path, if_pos hu', Arm.path, if_pos hv'] at he'
+    rw [Arm.path, ite_eq_left hu', Arm.path, ite_eq_left hv'] at he'
     exact arms_disjoint P N hRate hP hN hAdd hY _ _ he'.symm
   have hγI : InjOn γ (Icc 0 1) := by
     intro u hu v hv he
@@ -247,7 +247,7 @@ theorem escaping_arms_give_proper_crosscut
         · rw [hU, hγs, hrf ⟨hV.le, hv.2⟩] at he
           have hv' : 0 < r v := div_pos (sub_pos.mpr hV) (sub_pos.mpr hs.2)
           have h : P.path (r v) = Y 0 := he.symm
-          rw [Arm.path, if_pos hv'] at h
+          rw [Arm.path, ite_eq_left hv'] at h
           exact (hPg _ h).elim
         · rw [hlf ⟨hu.1, hU.le⟩, hrf ⟨hV.le, hv.2⟩] at he
           exact (hCross u v hU hV he).elim
@@ -256,7 +256,7 @@ theorem escaping_arms_give_proper_crosscut
         · rw [hV, hγs, hrf ⟨hU.le, hu.2⟩] at he
           have hu' : 0 < r u := div_pos (sub_pos.mpr hU) (sub_pos.mpr hs.2)
           have h : P.path (r u) = Y 0 := he
-          rw [Arm.path, if_pos hu'] at h
+          rw [Arm.path, ite_eq_left hu'] at h
           exact (hPg _ h).elim
         · rw [hrf ⟨hU.le, hu.2⟩, hlf ⟨hv.1, hV.le⟩] at he
           exact (hCross v u hV hU he.symm).elim
@@ -309,14 +309,14 @@ theorem escaping_arms_give_proper_crosscut
     have hc : γ v = L v := piecewise_eq_of_mem _ _ _ hv.le
     rw [hc]
     change N.path (1-v/s) = _
-    rw [Arm.path,if_pos (sub_pos.mpr ((div_lt_one hs.1).mpr hv))]
+    rw [Arm.path,ite_eq_left (sub_pos.mpr ((div_lt_one hs.1).mpr hv))]
   · intro u hu
     filter_upwards [Ioi_mem_nhds hu] with v hv
     change s < v at hv
     have hc : γ v = R v := piecewise_eq_of_notMem _ _ _ hv.not_ge
     rw [hc]
     change P.path ((v-s)/(1-s)) = _
-    rw [Arm.path,if_pos (div_pos (sub_pos.mpr hv) (sub_pos.mpr hs.2))]
+    rw [Arm.path,ite_eq_left (div_pos (sub_pos.mpr hv) (sub_pos.mpr hs.2))]
 
 /-- The actual autonomous flow agrees with the exponential normal label on a stationary
 fiber for all negative times. This follows from the physical derivative identity on the
@@ -344,12 +344,14 @@ theorem actual_flow_matches_stationary_normal_fiber
   let q := fun u : ℝ ↦ b * Real.exp (rate * (-u))
   let G := Y ∘ q
   have hFD (u : ℝ) : HasDerivAt F (-B (F u)) u := by
-    simpa only [F, Function.comp_apply, id_eq, neg_smul, one_smul] using
-      (hODE (Y b) (-u)).scomp u ((hasDerivAt_id u).neg)
+    convert (hODE (Y b) (-u)).scomp u ((hasDerivAt_id u).neg) using 1
+    · rfl
+    · simp [F]
   have hGD (u : ℝ) (hu : u ∈ Icc 0 T) : HasDerivAt G (-B (G u)) u := by
     have hU : q u ∈ Icc l r := label_stays_on_fiber hRate h0 hb (neg_nonpos.mpr hu.1)
     have hq : HasDerivAt q (-(rate * q u)) u := by
-      convert (((hasDerivAt_id u).neg.const_mul rate).exp.const_mul b) using 1
+      have h' := (((hasDerivAt_id u).neg.const_mul rate).exp.const_mul b)
+      refine h'.congr_deriv ?_
       dsimp [q]
       ring
     have h := (hY _ hU).scomp u hq

@@ -28,7 +28,7 @@ theorem rectangle_H2_of_pointwise_jet_bound {l r : Plane} {f : Scalar} {A : ℝ}
     H2 l r f ≤ Real.sqrt (7 * volume.real (Icc l r)) * A := by
   let g := fun p => ∑ J : JetIndex, jet J f p ^ 2
   have hgc : ContinuousOn g (Icc l r) := by
-    apply continuousOn_finset_sum
+    apply continuousOn_finsetSum
     intro j _
     exact fun p hp => ((jet_continuousAt j (hf p hp)).pow 2).continuousWithinAt
   have hLe (p : Plane) (hp : p ∈ Icc l r) : g p ≤ (7 : ℝ) * A ^ 2 := by

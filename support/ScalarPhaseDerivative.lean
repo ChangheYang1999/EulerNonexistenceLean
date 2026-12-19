@@ -57,7 +57,8 @@ theorem autonomous_flow_secant_formula
       field_simp [hne', sub_ne_zero.mpr hne]
     have hd := ((hD y t).sub (hD x t)).div_const (y - x)
     rw [hv] at hd
-    simpa only [r, slope_def_field] using hd
+    exact (hd.congr_of_eventuallyEq (Eventually.of_forall fun s ↦ by
+      simp only [r, slope_def_field, Pi.sub_apply]))
   have hAc : Continuous (a ∘ id) := (secantRate_continuous hLip h₀ hD hAdd hne).neg
   have hR := NormalPullback.phase_variational_eq_normalContraction (γ := id) hu hAc hr₀
     (fun t _ ↦ by simpa [a] using hD₀ t)
@@ -232,8 +233,9 @@ theorem integral_driftDerivative_hasDerivAt_label
       HasDerivAt (fun y ↦ F y t) (G y t) y := by
     have hBase := trapped_point_in_interior h hLip hl hr h₀ hD hAdd hy ht.1.le
     have hd := trapped_backward_flow_hasDerivAt_label h hf hLip hl hr h₀ hD hAdd hy ht.1.le
-    simpa only [F, G, Function.comp_apply, smul_eq_mul, mul_comm] using
-      (hdf _ (Ioo_subset_Icc_self hBase)).scomp y hd
+    have hcomp := (hdf _ (Ioo_subset_Icc_self hBase)).comp y hd
+    convert hcomp using 1
+    rfl
   have hBoundG : ∀ᵐ t ∂ν, ∀ y ∈ V, ‖G y t‖ ≤ (M : ℝ) * Real.exp ((K : ℝ) * u) := by
     have hAE : ∀ᵐ t ∂ν, t ∈ Ioc 0 u := ae_restrict_mem measurableSet_Ioc
     filter_upwards [hAE] with t ht
@@ -389,7 +391,6 @@ theorem actual_backward_chart_inset_L2_pullback
   have hk : k ≤ 1 := by
     rw [← Real.exp_zero]
     apply Real.exp_le_exp.mpr
-    change -(K : ℝ) * u ≤ 0
     exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr K.2) hu
   have hMap : MapsTo P R S := by
     intro p hp

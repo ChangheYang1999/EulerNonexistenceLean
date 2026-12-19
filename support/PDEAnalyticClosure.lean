@@ -104,8 +104,8 @@ private theorem applyRow_classical2 {l r : Plane} {A : Coefficients} {u v : Scal
   apply (hA ij p hp).mul
   apply D_smooth
   by_cases hj : ij.1
-  · simpa [part,hj] using hv p hp
-  · simpa [part,hj] using hu p hp
+  · simpa [part,hj] using (hv p hp).of_le (by norm_num)
+  · simpa [part,hj] using (hu p hp).of_le (by norm_num)
 
 private theorem H2_sum {ι : Type*} {l r : Plane} (s : Finset ι) (f : ι → Scalar)
     (hf : ∀ i ∈ s, ClassicalH2 l r (f i)) :
@@ -135,8 +135,8 @@ theorem correction_row_bound {l r : Plane} {A : Coefficients} {u v : Scalar} {L 
     intro p hp
     apply D_smooth
     by_cases hj : ij.1
-    · simpa [part,hj] using hv p hp
-    · simpa [part,hj] using hu p hp
+    · simpa [part,hj] using (hv p hp).of_le (by norm_num)
+    · simpa [part,hj] using (hu p hp).of_le (by norm_num)
   have hFD (ij : Bool × Bool) : H2 l r (D ij.2 (part u v ij.1)) ≤ W := by
     by_cases hj : ij.1
     · simpa [part,hj] using (hF ij.2).2

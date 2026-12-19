@@ -69,8 +69,9 @@ theorem superpose_contDiffOn
       have hEval := (ContinuousMap.evalCLM (R := ℝ) (M := ℝ) t).hasFDerivAt.comp_hasDerivAt p
         (((hF.contDiffAt (hs.mem_nhds hp)).of_le h1).differentiableAt one_ne_zero).hasDerivAt
       have hHg := ((hg.of_le h1).differentiable one_ne_zero (F p t)).hasDerivAt
-      simpa only [P, F', g', superpose_apply, ContinuousMap.mul_apply,
-        ContinuousMap.evalCLM_apply, smul_eq_mul, mul_comm] using hHg.scomp p hEval
+      simpa only [Function.comp_def, P, F', g', superpose_apply, mul_apply,
+        ContinuousMap.evalCLM_apply, ContinuousMap.coe_mk, smul_eq_mul, mul_comm] using
+        hHg.scomp p hEval
     have hExact := hasDerivAt_of_pointwise_path hs hP.continuousOn hD
     rw [Nat.cast_succ, contDiffOn_succ_iff_deriv_of_isOpen hs]
     exact ⟨fun p hp => (hExact p hp).differentiableAt.differentiableWithinAt, by simp,
@@ -140,17 +141,17 @@ theorem actual_scalar_flow_has_smooth_finite_path
   classical
   have hTime (p : ℝ) (hp : p ∈ s) : Continuous (fun u : Icc (0 : ℝ) U => φ u p) := by
     have hC : Continuous (fun u : Icc (0 : ℝ) U => (p,(u : ℝ))) :=
-      continuous_const.prodMk continuous_subtype_val
+      continuous_const.prodMk continuous_subtypeVal
     exact continuousOn_univ.mp (hCont.comp hC.continuousOn (fun u _ => ⟨hp,u.2⟩))
   let F (p : ℝ) : C(Icc (0 : ℝ) U,ℝ) :=
     if hp : p ∈ s then ⟨fun u => φ u p, hTime p hp⟩ else 0
   have hF (p : ℝ) (hp : p ∈ s) (u : Icc (0 : ℝ) U) : F p u = φ u p := by
-    simp only [F, dif_pos hp, ContinuousMap.coe_mk]
+    simp only [F, dite_eq_left hp, ContinuousMap.coe_mk]
   have hF0 : ContinuousOn F s := by
-    apply ContinuousMap.continuousOn_of_continuousOn_uncurry
+    apply ContinuousMap.continuousOn_of_continuousOn_uncurry F
     have hC : Continuous (fun z : ℝ × Icc (0 : ℝ) U => (z.1,(z.2 : ℝ))) :=
-      continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)
-    exact (hCont.comp hC.continuousOn (fun z hz => ⟨hz.1,z.2.2⟩)).congr
+      continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)
+    exact (hCont.comp (s := s ×ˢ univ) hC.continuousOn (fun z hz => ⟨hz.1,z.2.2⟩)).congr
       (fun z hz => hF z.1 hz.1 z.2)
   refine ⟨F, scalar_flow_finite_path_smooth hU hs hF0 hg ?_, hF⟩
   intro p hp u
@@ -232,17 +233,17 @@ theorem actual_scalar_flow_has_contDiff_finite_path
   classical
   have hTime (p : ℝ) (hp : p ∈ s) : Continuous (fun u : Icc (0 : ℝ) U => φ u p) := by
     have hC : Continuous (fun u : Icc (0 : ℝ) U => (p,(u : ℝ))) :=
-      continuous_const.prodMk continuous_subtype_val
+      continuous_const.prodMk continuous_subtypeVal
     exact continuousOn_univ.mp (hCont.comp hC.continuousOn (fun u _ => ⟨hp,u.2⟩))
   let F (p : ℝ) : C(Icc (0 : ℝ) U,ℝ) :=
     if hp : p ∈ s then ⟨fun u => φ u p, hTime p hp⟩ else 0
   have hF (p : ℝ) (hp : p ∈ s) (u : Icc (0 : ℝ) U) : F p u = φ u p := by
-    simp only [F, dif_pos hp, ContinuousMap.coe_mk]
+    simp only [F, dite_eq_left hp, ContinuousMap.coe_mk]
   have hF0 : ContinuousOn F s := by
-    apply ContinuousMap.continuousOn_of_continuousOn_uncurry
+    apply ContinuousMap.continuousOn_of_continuousOn_uncurry F
     have hC : Continuous (fun z : ℝ × Icc (0 : ℝ) U => (z.1,(z.2 : ℝ))) :=
-      continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)
-    exact (hCont.comp hC.continuousOn (fun z hz => ⟨hz.1,z.2.2⟩)).congr
+      continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)
+    exact (hCont.comp (s := s ×ˢ univ) hC.continuousOn (fun z hz => ⟨hz.1,z.2.2⟩)).congr
       (fun z hz => hF z.1 hz.1 z.2)
   refine ⟨F, scalar_flow_finite_path_contDiff hU hs hF0 hg ?_, hF⟩
   intro p hp u

@@ -26,11 +26,11 @@ private theorem inverse_coordinate_of_embedding
   let g := fun x : Plane => if h : x ∈ γ '' I then ((F ⟨x,h⟩ : I) : ℝ) else 0
   have hv (x : γ '' I) : g x = (F x : ℝ) := by
     unfold g
-    rw [dif_pos x.2]
-  refine ⟨g,continuousOn_iff_continuous_restrict.mpr ?_,?_,?_,?_⟩
+    rw [dite_eq_left x.2]
+  refine ⟨g,continuousOn_iff_continuous_domRestrict.mpr ?_,?_,?_,?_⟩
   · change Continuous (fun x : γ '' I => g x)
     simp only [hv]
-    exact continuous_subtype_val.comp F.continuous
+    exact continuous_subtypeVal.comp F.continuous
   · intro x hx
     rw [hv ⟨x,hx⟩]
     exact (F ⟨x,hx⟩).2
@@ -106,10 +106,10 @@ theorem interval_endpoint_not_in_full_chart
     (hEnd : γ l = x ∨ γ r = x) : False := by
   letI : CompactSpace (Icc l r) := isCompact_iff_compactSpace.mp isCompact_Icc
   have hCE : IsEmbedding (fun t : Icc l r => γ (t : ℝ)) :=
-    ((continuousOn_iff_continuous_restrict.mp hC).isClosedEmbedding
+    ((continuousOn_iff_continuous_domRestrict.mp hC).isClosedEmbedding
       (fun a b h => Subtype.ext (hInj a.2 b.2 h))).isEmbedding
   obtain ⟨g,hg,hgI,hInv,hgInj⟩ := inverse_coordinate_of_embedding hCE
-  have hJC : ContinuousOn J.curve J.coord := continuousOn_iff_continuous_restrict.mpr J.embedded.continuous
+  have hJC : ContinuousOn J.curve J.coord := continuousOn_iff_continuous_domRestrict.mpr J.embedded.continuous
   have hJI : InjOn J.curve J.coord := fun a ha b hb he =>
     congrArg Subtype.val (J.embedded.injective (show J.curve (⟨a,ha⟩ : J.coord).1 = J.curve (⟨b,hb⟩ : J.coord).1 from he))
   have h0 : 0 ∈ J.coord := hCoord.symm ▸ ⟨neg_lt_zero.mpr hd,hd⟩

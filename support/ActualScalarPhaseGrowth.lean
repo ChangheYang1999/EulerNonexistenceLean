@@ -187,7 +187,8 @@ theorem actual_phase_label_jet_ode
   have hQ : ContinuousOn (fun v => iteratedDeriv j (f ∘ φ v) x) (Ici 0) := by
     let L := ContinuousMultilinearMap.apply ℝ (fun _ : Fin j => ℝ) ℝ (fun _ => 1)
     have hJ := L.continuous.comp_continuousOn (hQJets.time j hj x hx)
-    simpa only [iteratedDeriv_eq_iteratedFDeriv, Function.comp_def] using hJ
+    simpa only [iteratedDeriv_eq_iteratedFDeriv, Function.comp_def, L,
+      ContinuousMultilinearMap.apply_apply] using hJ
   exact right_deriv_of_characteristic_integral hQ hXEq u hu
 
 
@@ -271,6 +272,7 @@ theorem actual_clamped_phase_uniform_jet_growth
     have hInt := intervalIntegral.integral_mono_on (μ := volume) hu ((hDC.comp hTime).neg.intervalIntegrable 0 u)
       (intervalIntegrable_const (c := ε)) (fun v hv => (neg_le_abs (deriv f (Φ x v))).trans
         (by simpa only [Real.norm_eq_abs] using hFast _ (hStay x hx v hv.1)))
+    simp only [Pi.neg_apply, Function.comp_apply] at hInt
     rw [intervalIntegral.integral_neg] at hInt
     have hEq : iteratedDeriv 1 (φ u) x = Real.exp (-(∫ v in 0..u, deriv f (Φ x v))) := by
       rw [iteratedDeriv_one]
@@ -280,7 +282,7 @@ theorem actual_clamped_phase_uniform_jet_growth
       simpa only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm] using hInt)
   have hInit (i : ℕ) (hi : 1 ≤ i) (x : ℝ) : ‖iteratedDeriv i (φ 0) x‖ ≤ 1 := by
     have hId : φ 0 = id := funext h₀
-    rw [hId, iteratedDeriv_id, if_neg (by omega : i ≠ 0)]
+    rw [hId, iteratedDeriv_id, ite_eq_right (by omega : i ≠ 0)]
     split <;> simp
   have hG (n : ℕ) (hn : n ≤ N) :
       ∃ B ≥ 1, ∀ i, 1 ≤ i → i ≤ n → ∀ x ∈ I, ∀ u ≥ 0,
@@ -335,7 +337,7 @@ theorem actual_clamped_phase_uniform_jet_growth
           (((hφ v hv).of_le hj').contDiffAt (isOpen_Ioo.mem_nhds hx))
           (fun k hk hkj => hHigher k hk (hkj.trans hj) _ (hStay x hx v hv))
           (fun k hk hkj => hPrev k hk (Nat.lt_succ_iff.mp hkj) x hx v hv)
-        rw [mul_pow, ← Real.exp_nat_mul] at hg
+        rw [mul_pow, ← Real.exp_natCast_mul] at hg
         have hh : (Fintype.card (OrderedFinpartition j) : ℝ) * C *
             (B^j * Real.exp ((j : ℝ)*(ε*v))) = Q*Real.exp (D*v) := by
           simp only [Q,D,mul_assoc]
@@ -377,7 +379,7 @@ theorem actual_clamped_phase_uniform_jet_growth
           rw [hYeq]
           exact mul_le_mul_of_nonneg_left hTop (Real.exp_pos _).le
         _ ≤ (B' * Real.exp (ε*u))^j := by
-          rw [mul_pow, ← Real.exp_nat_mul, mul_comm (B'^j), show (j:ℝ)*(ε*u)=D*u by dsimp [D]; ring]
+          rw [mul_pow, ← Real.exp_natCast_mul, mul_comm (B'^j), show (j:ℝ)*(ε*u)=D*u by dsimp [D]; ring]
           exact mul_le_mul_of_nonneg_left hPow (Real.exp_pos _).le
   exact hG N le_rfl
 

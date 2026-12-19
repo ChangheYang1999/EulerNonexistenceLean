@@ -22,9 +22,12 @@ def pulledSecond (L : ℝ) (G : Scalar) (p : Plane) : ℝ :=
 
 private lemma halfWidth_deriv (L z : ℝ) :
     HasDerivAt (halfWidth L) (-z) z := by
-  convert ((hasDerivAt_const z (L ^ 2)).sub ((hasDerivAt_id z).pow 2)).div_const 2 using 1
-  simp only [id_eq]
-  ring
+  have h1 : HasDerivAt (fun x : ℝ ↦ L ^ 2 - x ^ 2) (-2 * z) z := by
+    convert (hasDerivAt_const z (L ^ 2)).sub (hasDerivAt_pow 2 z) using 1
+    ring
+  have h2 := h1.div_const 2
+  rw [show -2 * z / 2 = -z by ring] at h2
+  exact h2
 
 private lemma parameterMap_smooth (L : ℝ) : ContDiff ℝ 1 (parameterMap L) := by
   unfold parameterMap halfWidth
@@ -46,9 +49,11 @@ private lemma derivative_on_first_line (L : ℝ) {H : Scalar} (p : Plane)
     (hH : DifferentiableAt ℝ H (parameterMap L p)) :
     HasDerivAt (fun s : ℝ ↦ H (parameterMap L (s, p.2)))
       (halfWidth L p.2 * first H (parameterMap L p)) p.1 := by
-  have hP := ((hasDerivAt_id p.1).mul_const (halfWidth L p.2)).prodMk
-    (hasDerivAt_const p.1 p.2)
-  have hderiv := hH.hasFDerivAt.comp_hasDerivAt p.1 hP
+  have hP : HasDerivAt (fun s : ℝ ↦ parameterMap L (s, p.2)) (1 * halfWidth L p.2, 0) p.1 :=
+    ((hasDerivAt_id p.1).mul_const (halfWidth L p.2)).prodMk (hasDerivAt_const p.1 p.2)
+  have hderiv : HasDerivAt (fun s : ℝ ↦ H (parameterMap L (s, p.2)))
+      (fderiv ℝ H (parameterMap L p) (1 * halfWidth L p.2, 0)) p.1 := by
+    simpa only [Function.comp_def] using hH.hasFDerivAt.comp_hasDerivAt p.1 hP
   convert hderiv using 1
   change halfWidth L p.2 * fderiv ℝ H (parameterMap L p) (1, 0) =
     fderiv ℝ H (parameterMap L p) (1 * halfWidth L p.2, 0)
@@ -63,8 +68,10 @@ private lemma derivative_on_second_line (L : ℝ) {H : Scalar} (p : Plane)
       (-(p.1 * p.2) * first H (parameterMap L p) + second H (parameterMap L p)) p.2 := by
   have hP : HasDerivAt (fun z ↦ parameterMap L (p.1, z)) (p.1 * (-p.2), 1) p.2 :=
     ((halfWidth_deriv L p.2).const_mul p.1).prodMk (hasDerivAt_id p.2)
-  have hderiv := HasFDerivAt.comp_hasDerivAt (f := fun z ↦ parameterMap L (p.1, z))
-    p.2 hH.hasFDerivAt hP
+  have hderiv : HasDerivAt (fun z : ℝ ↦ H (parameterMap L (p.1, z)))
+      (fderiv ℝ H (parameterMap L p) (p.1 * (-p.2), 1)) p.2 := by
+    simpa only [Function.comp_def] using
+      HasFDerivAt.comp_hasDerivAt (f := fun z ↦ parameterMap L (p.1, z)) p.2 hH.hasFDerivAt hP
   convert hderiv using 1
   change -(p.1 * p.2) * fderiv ℝ H (parameterMap L p) (1, 0) +
     fderiv ℝ H (parameterMap L p) (0, 1) = fderiv ℝ H (parameterMap L p) (p.1 * (-p.2), 1)
@@ -276,7 +283,7 @@ theorem areaHalfDisk_boundary_null (L : ℝ) :
 theorem areaHalfDisk_restrict_eq_interior (L : ℝ) :
     volume.restrict (areaHalfDisk L) = volume.restrict (areaHalfDiskInterior L) := by
   apply Measure.restrict_congr_set
-  rw [ae_eq_set, diff_eq_empty.mpr (areaHalfDiskInterior_subset L), measure_empty]
+  rw [ae_eq_set, sdiff_eq_empty.mpr (areaHalfDiskInterior_subset L), measure_empty]
   exact ⟨areaHalfDisk_boundary_null L, rfl⟩
 
 /-- Boundary sign from outwardness on the open curved arc alone. Its endpoints have zero

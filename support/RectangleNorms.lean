@@ -44,7 +44,7 @@ private def jetLp {l r : Plane} {f : Scalar} (hf : ClassicalH2 l r f) :
   WithLp.toLp 2 (fun i => (jet_memLp hf i).toLp (jet i f))
 
 private theorem jetLp_norm {l r : Plane} {f : Scalar} (hf : ClassicalH2 l r f) : ‖jetLp hf‖ = H2 l r f := by
-  have hsum := integral_finset_sum (μ := volume.restrict (Icc l r)) Finset.univ
+  have hsum := integral_finsetSum (μ := volume.restrict (Icc l r)) Finset.univ
     (fun i _ => (jet_memLp hf i).integrable_sq)
   rw [PiLp.norm_eq_of_L2, H2, scalarH2Squared, hsum]
   congr 1
@@ -226,7 +226,7 @@ private theorem H3_integrable {l r : Plane} {u v : Scalar}
     apply ContinuousOn.integrableOn_compact isCompact_Icc
     intro p hq
     exact (((hu p hq).continuousAt.pow 2).add ((hv p hq).continuousAt.pow 2)).continuousWithinAt
-  exact hp.add (integrable_finset_sum Finset.univ fun J _ =>
+  exact hp.add (integrable_finsetSum Finset.univ fun J _ =>
     gradient_integrable (fun p hp => jet_smooth J (hu p hp)) (fun p hp => jet_smooth J (hv p hp)))
 
 private theorem jet_gradient_le (J : JetIndex) (u v : Scalar) (p : Plane) :
@@ -269,7 +269,7 @@ private theorem H2_bound_from_jet {l r : Plane} {w u v : Scalar}
       (Eventually.of_forall fun p => h J p)
   have hSum : scalarH2Squared l r w ≤ 7 * (∫ p in Icc l r, H3Squares u v p) := by
     unfold scalarH2Squared
-    rw [integral_finset_sum Finset.univ (fun J _ => (jet_memLp hw J).integrable_sq)]
+    rw [integral_finsetSum Finset.univ (fun J _ => (jet_memLp hw J).integrable_sq)]
     calc
       _ ≤ ∑ _J : JetIndex, ∫ p in Icc l r, H3Squares u v p := Finset.sum_le_sum (fun J _ => hEach J)
       _ = _ := by simp [JetIndex]
@@ -331,8 +331,8 @@ theorem pairH2_integral {l r : Plane} {u v : Scalar} (hu : ClassicalH2 l r u) (h
     integral_nonneg fun p => Finset.sum_nonneg (fun _ _ => sq_nonneg _)
   rw [Real.sq_sqrt (hn u), Real.sq_sqrt (hn v)]
   simp_rw [Finset.sum_add_distrib]
-  exact integral_add (integrable_finset_sum Finset.univ (fun J _ => (jet_memLp hu J).integrable_sq))
-    (integrable_finset_sum Finset.univ (fun J _ => (jet_memLp hv J).integrable_sq))
+  exact integral_add (integrable_finsetSum Finset.univ (fun J _ => (jet_memLp hu J).integrable_sq))
+    (integrable_finsetSum Finset.univ (fun J _ => (jet_memLp hv J).integrable_sq))
 
 theorem H3_mono {l r L R : Plane} {u v : Scalar}
     (hsub : Icc l r ⊆ Icc L R) (hu : ClassicalH3 L R u) (hv : ClassicalH3 L R v) :

@@ -42,7 +42,8 @@ theorem analyticAt_alongJet {G : X → E} (k : ℕ) {a : Fin (k + 1) → X}
     have hA : AnalyticAt ℂ (alongJet G k) (c a) := ih (h₀ ▸ hG)
     have hg : AnalyticAt ℂ (fun z => fderiv ℂ (alongJet G k) (c z)) a :=
       hA.fderiv.comp (f := c) (c.analyticAt a)
-    let eval := (ContinuousLinearMap.apply ℂ E (E := Fin (k + 1) → X)).flip
+    let eval : ((Fin (k + 1) → X) →L[ℂ] E) →L[ℂ] (Fin (k + 1) → X) →L[ℂ] E :=
+      ContinuousLinearMap.id ℂ _
     have hinner := hg.prod (d.analyticAt a)
     exact (eval.analyticAt_bilinear _).comp hinner
 
@@ -108,9 +109,9 @@ theorem inletJet_uniform_bound {G : (ℂ × ℂ) → ℂ} {τ h : ℕ → ℝ �
       apply continuousOn_pi.2
       intro j
       have hj : (j : ℕ) ≤ N := (Nat.le_of_lt_succ j.isLt).trans hk
-      exact ((hτ j hj).comp continuous_fst.continuousOn (fun _ hp => hp.1)).prodMk
+      exact ((hτ j hj).comp continuous_fst.continuousOn (fun (p : ℝ × ℂ) (hp : p ∈ J ×ˢ K) => hp.1)).prodMk
         (continuous_snd.continuousOn.mul
-          ((hh j hj).comp continuous_fst.continuousOn (fun _ hp => hp.1)))
+          ((hh j hj).comp continuous_fst.continuousOn (fun (p : ℝ × ℂ) (hp : p ∈ J ×ˢ K) => hp.1)))
     intro p hp
     have ha : AnalyticAt ℂ (alongJet G k) (pjet p) := analyticAt_alongJet k (hG p.1 hp.1 p.2 hp.2)
     exact ha.continuousAt.comp_continuousWithinAt (hjoint p hp)

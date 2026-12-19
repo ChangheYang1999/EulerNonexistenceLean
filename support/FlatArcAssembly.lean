@@ -18,11 +18,15 @@ noncomputable def flattenRate (t : ℝ) : ℝ := 6*t*(1-t)
 @[simp] theorem flattenRate_one : flattenRate 1 = 0 := by norm_num [flattenRate]
 
 theorem flatten_hasDerivAt (t : ℝ) : HasDerivAt flattenUnit (flattenRate t) t := by
-  have h := (hasDerivAt_id t).pow 2
-  have h' := ((hasDerivAt_id t).const_mul 2).const_sub 3
-  convert h.mul h' using 1
-  simp only [Pi.pow_apply,id_eq,flattenRate]
-  ring
+  have h : HasDerivAt (fun x : ℝ => x ^ 2) (2 * t) t := by
+    simpa using hasDerivAt_pow 2 t
+  have h' : HasDerivAt (fun x : ℝ => 3 - 2 * x) (-2) t := by
+    simpa using ((hasDerivAt_id t).const_mul 2).const_sub 3
+  have hm : HasDerivAt (fun x : ℝ => x ^ 2 * (3 - 2 * x)) (flattenRate t) t := by
+    convert h.mul h' using 1
+    unfold flattenRate
+    ring
+  exact hm
 
 theorem flatten_continuous : Continuous flattenUnit :=
   continuous_iff_continuousAt.mpr fun t => (flatten_hasDerivAt t).continuousAt
@@ -203,9 +207,14 @@ theorem exists_flat_assembly {n : ℕ} (hn : 0 < n) {P : Fin n → ℝ → Plane
     exact (locallyFinite_of_finite unitCell).continuousOn_iUnion
       (fun _ => isClosed_Icc) (fun i => (hψC i).congr (fun _ ht => hR i ht))
   have hD (i : Fin n) (t : ℝ) (ht : t ∈ unitCell i) : HasDerivAt (φ i) (ψ i t) t := by
-    have hOut := ((hSmooth i _ (hReparam i ht)).differentiableAt one_ne_zero).hasDerivAt
-    have hIn := (flatten_hasDerivAt (t-(i.1 : ℝ))).comp t ((hasDerivAt_id t).sub_const _)
-    simpa only [id_eq,mul_one] using hOut.scomp t hIn
+    have hOut : HasDerivAt (P i) (deriv (P i) (flattenUnit (t - (i.1 : ℝ))))
+        (flattenUnit (t - (i.1 : ℝ))) :=
+      ((hSmooth i _ (hReparam i ht)).differentiableAt one_ne_zero).hasDerivAt
+    have hIn : HasDerivAt (fun x : ℝ => flattenUnit (x - (i.1 : ℝ)))
+        (flattenRate (t - (i.1 : ℝ))) t := by
+      have h := (flatten_hasDerivAt (t - (i.1 : ℝ))).comp t ((hasDerivAt_id t).sub_const (i.1 : ℝ))
+      simpa only [Function.comp_def, id_eq, mul_one] using h
+    exact HasDerivAt.scomp (𝕜 := ℝ) (𝕜' := ℝ) (F := Plane) t hOut hIn
   have hBridge (i j : Fin n) (hij : i.1+1=j.1) :
       HasDerivAt F (R (j.1 : ℝ)) (j.1 : ℝ) := by
     have he : (i.1 : ℝ)+1 = (j.1 : ℝ) := by exact_mod_cast hij

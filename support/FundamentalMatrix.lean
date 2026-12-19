@@ -1,3 +1,4 @@
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.ODE.PicardLindelof
 
@@ -24,7 +25,7 @@ private theorem linear_ode_short_interval
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro u hu
     apply LipschitzWith.lipschitzOnWith
-    apply (A u).lipschitz.weaken _
+    apply (A u).lipschitzWith.weaken _
     exact_mod_cast hBound u (hs.trans hu.1)
   · intro y _
     exact (ContinuousLinearMap.apply ℝ X y).continuous.comp_continuousOn
@@ -41,7 +42,10 @@ private theorem linear_ode_short_interval
       _ ≤ ‖A u‖ * ‖y‖ := (A u).le_opNorm _
       _ ≤ M * (2 * (r : ℝ)) :=
         mul_le_mul (hBound u (hs.trans hu.1)) hy' (norm_nonneg _) hM.le
-      _ = L := by dsimp [L, m]; ring
+      _ = L := by
+        simp only [L, m, NNReal.coe_mul, NNReal.coe_mk]
+        change M * (2 * (r : ℝ)) = 2 * M * (r : ℝ)
+        ring
   · simp only [NNReal.coe_zero, sub_zero]
     change (L : ℝ) * max (t - s) (s - s) ≤ (r : ℝ)
     rw [sub_self, max_eq_left (sub_nonneg.mpr hst)]
@@ -64,13 +68,13 @@ private theorem linear_ode_glue
     EqOn w y (Icc a c) ∧
       ∀ t ∈ Icc a b, HasDerivWithinAt w (A t (w t)) (Icc a b) t := by
   intro w
-  have hLeft : EqOn w y (Icc a c) := fun t ht => if_pos ht.2
+  have hLeft : EqOn w y (Icc a c) := fun t ht => ite_eq_left ht.2
   have hRight : EqOn w z (Icc c b) := by
     intro t ht
     rcases ht.1.eq_or_lt with he | hlt
     · subst t
-      simpa only [w, if_pos le_rfl] using heq
-    · exact if_neg (not_le.mpr hlt)
+      simpa only [w, ite_eq_left le_rfl] using heq
+    · exact ite_eq_right (not_le.mpr hlt)
   have hdLeft (t : ℝ) (ht : t ∈ Icc a c) :
       HasDerivWithinAt w (A t (w t)) (Icc a c) t := by
     rw [hLeft ht]
@@ -110,7 +114,7 @@ theorem linear_ode_agree_on_interval
   have hLip : ∀ u ∈ Ico a b, LipschitzOnWith m (A u) univ := by
     intro u hu
     apply LipschitzWith.lipschitzOnWith
-    apply (A u).lipschitz.weaken
+    apply (A u).lipschitzWith.weaken
     exact_mod_cast hBound u hu
   apply ODE_solution_unique_of_mem_Icc_right (v := fun u x => A u x) (s := fun _ => univ)
     hLip (fun u hu => (hy u hu).continuousWithinAt)
@@ -368,7 +372,7 @@ theorem contracted_fundamental_boundary_decay
           (pow_nonneg (hBeta v hv).1 _) (by positivity))
         (hJet v hv) (norm_nonneg _) (by positivity)
     _ = _ := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       calc
         _ = ‖K 0‖ * C * (Real.exp (M * v) * Real.exp ((n : ℝ) * (-kappa * v))) := by ring
         _ = _ := by

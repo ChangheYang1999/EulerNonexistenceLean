@@ -28,7 +28,7 @@ theorem constant_on_preconnected_away (J : ClosedPair) {S : Set ℂ} (hS : IsPre
     J.circulation x = J.circulation y := by
   let A := {w : S | J.circulation w = J.circulation y}
   have hCl (w : S) : ∀ᶠ z : S in 𝓝 w, J.circulation z = J.circulation w :=
-    (continuous_subtype_val.tendsto w).eventually (J.circulation_eventually_constant (hAway w.2))
+    (continuous_subtypeVal.tendsto w).eventually (J.circulation_eventually_constant (hAway w.2))
   have hA : IsClopen A := by
     constructor
     · rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
@@ -37,7 +37,7 @@ theorem constant_on_preconnected_away (J : ClosedPair) {S : Set ℂ} (hS : IsPre
     · rw [isOpen_iff_mem_nhds]
       intro w hw
       exact (hCl w).mono (fun _ he ↦ he.trans hw)
-  letI := isPreconnected_iff_preconnectedSpace.mp hS
+  let := isPreconnected_iff_preconnectedSpace.mp hS
   have hAll := hA.eq_univ (show A.Nonempty from ⟨⟨y, hy⟩, rfl⟩)
   exact (show (⟨x, hx⟩ : S) ∈ A from hAll ▸ mem_univ _)
 
@@ -54,7 +54,7 @@ private def reverse (A : Segment) : Segment where
   diff := fun t ht ↦ by
     have h := (A.diff (-t) ⟨by linarith only [ht.2], by linarith only [ht.1]⟩).scomp t
       ((hasDerivAt_id t).neg)
-    simpa only [Function.comp_apply, id_eq, neg_smul, one_smul] using h
+    simpa only [Function.comp_def, id_eq, neg_smul, one_smul] using h
 
 private theorem reverse_trace (A : Segment) : (reverse A).trace = A.trace := by
   ext z
@@ -232,6 +232,7 @@ theorem circulation_jump_along_transverse_path (J : ClosedPair)
     · simp [U, A, hVert, pointAt_im]
   have hRC : IsClosed J.first.trace := (isCompact_Icc.image_of_continuousOn J.first.continuous).isClosed
   have hSafe : {q : ℝ × ℝ | U q ∉ J.first.trace ∧ q.2 ∈ Ioo A.lo A.hi} ∈ 𝓝 ((0 : ℝ), m) := by
+    change {q : ℝ × ℝ | U q ∉ J.first.trace} ∩ {q : ℝ × ℝ | q.2 ∈ Ioo A.lo A.hi} ∈ 𝓝 ((0 : ℝ), m)
     apply inter_mem
     · have he := hRC.isOpen_compl.mem_nhds hRemote
       change U ⁻¹' J.first.traceᶜ ∈ 𝓝 ((0 : ℝ), m)
@@ -392,8 +393,11 @@ theorem circulation_jump_along_oriented_box_transversal
     exact Complex.reCLM.hasFDerivAt.comp_hasDerivAt m (J.second.diff m hm)
   have hDiff : HasDerivAt (fun s ↦ (τ s).re - (J.second.path (τ s).im).re)
       (w.1 - b * w.2) 0 := by
-    have h := hArc.comp 0 hIm
-    exact hRe.sub h
+    have hcomp : ∀ {f g : ℝ → ℝ} {df dg : ℝ},
+        HasDerivAt f df (g 0) → HasDerivAt g dg 0 →
+        HasDerivAt (fun s ↦ f (g s)) (df * dg) 0 :=
+      fun hf hg ↦ hf.comp 0 hg
+    exact hRe.sub (hcomp hArc hIm)
   have hNeg : w.1 - b * w.2 < 0 := by
     rw [Flow.determinant_entries, hMoving] at hOrientation
     change 0 < (v * b) * w.2 - w.1 * (v * 1) at hOrientation

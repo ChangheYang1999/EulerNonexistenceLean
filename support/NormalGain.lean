@@ -94,7 +94,7 @@ theorem derivativeWeight_at_backward_inset (σ ε u : ℝ) (n : ℕ) :
     derivativeWeight σ n =
       Real.exp ((n : ℝ) * ε * u) * derivativeWeight (σ * Real.exp (-ε * u)) n := by
   unfold derivativeWeight
-  rw [mul_pow, ← Real.exp_nat_mul, ← mul_div_assoc]
+  rw [mul_pow, ← Real.exp_natCast_mul, ← mul_div_assoc]
   congr 1
   rw [mul_left_comm, ← Real.exp_add]
   have he : (n : ℝ) * ε * u + (n : ℝ) * (-ε * u) = 0 := by ring
@@ -165,7 +165,7 @@ theorem weighted_chart_pullback_L2_bound
       ENNReal.ofReal (B * M) := by
     calc
       _ ≤ ENNReal.ofReal (derivativeWeight σ n * c) * eLpNorm (w ∘ P) 2 (volume.restrict s) :=
-        eLpNorm_le_mul_eLpNorm_of_ae_le_mul hPoint 2
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul (Lp.aestronglyMeasurable H) hPoint 2
       _ ≤ ENNReal.ofReal (derivativeWeight σ n * c) *
           (ENNReal.ofReal (Real.exp (3 * u / 4)) * eLpNorm w 2 (volume.restrict t)) := by
         gcongr
@@ -234,7 +234,7 @@ theorem finite_jet_square_integral_le_sum_L2
     have hsq : (fun x ↦ A i x ^ 2) =ᵐ[μ] (fun x ↦ jet i x ^ 2) := by
       filter_upwards [(hrep i).symm] with x hx using congrArg (fun z : ℝ ↦ z ^ 2) hx
     exact ((Lp.memLp (A i)).integrable_sq).congr hsq
-  rw [integral_finset_sum (s := Finset.univ) (fun i _ ↦ hint i)]
+  rw [integral_finsetSum (s := Finset.univ) (fun i _ ↦ hint i)]
   simp_rw [heq]
   exact (Real.sqrt_le_iff).mpr
     ⟨Finset.sum_nonneg (fun _ _ ↦ norm_nonneg _),
@@ -284,10 +284,11 @@ theorem integrable_prod_of_integrable_L2_representatives
   have hfiber (g : Lp ℝ 2 μ) : (∫ x, ‖g x‖ ∂μ) ≤ c.toReal * ‖g‖ := by
     have hHolder : eLpNorm g 1 μ ≤ eLpNorm g 2 μ * c := by
       have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ
-        (by norm_num : (1 : ℝ≥0∞) ≤ 2) (Lp.memLp g).1
+        (by norm_num : (1 : ℝ≥0∞) ≤ 2) (Lp.aestronglyMeasurable g)
       convert h using 2; norm_num [c]
     have h := ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top g) hc) hHolder
-    rwa [eLpNorm_one_eq_lintegral_enorm, ← integral_norm_eq_lintegral_enorm (Lp.memLp g).1,
+    rwa [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable g),
+      ← integral_norm_eq_lintegral_eNorm (Lp.aestronglyMeasurable g),
       ENNReal.toReal_mul, ← Lp.norm_def, mul_comm] at h
   refine (integrable_prod_iff hmeas).2 ⟨?_, ?_⟩
   · filter_upwards [hrep] with t ht
@@ -326,7 +327,7 @@ theorem continuous_L2_representative_of_joint_continuity_on_compact
   letI : CompactSpace K := isCompact_iff_compactSpace.mp hK
   letI : Nonempty K := nonempty_subtype.mpr hNonempty
   let e : K → X := Subtype.val
-  have he : MeasurableEmbedding e := MeasurableEmbedding.subtype_coe hK.measurableSet
+  have he : MeasurableEmbedding e := MeasurableEmbedding.subtypeVal hK.measurableSet
   let r : X → K := he.invFun
   have hr : Measurable r := he.measurable_invFun
   have hleft : Function.LeftInverse r e := he.leftInverse_invFun
@@ -354,7 +355,7 @@ theorem stronglyMeasurable_L2_representative_from_positive_time
   obtain ⟨G, hG, hrep⟩ := continuous_L2_representative_of_joint_continuity_on_compact
     hK hNonempty hμ (F := fun p : (Ioi (0 : ℝ)) × X ↦ F (p.1, p.2)) hF
   have he : MeasurableEmbedding (Subtype.val : Ioi (0 : ℝ) → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ioi
+    MeasurableEmbedding.subtypeVal measurableSet_Ioi
   obtain ⟨H, hH, hHG⟩ := he.exists_stronglyMeasurable_extend hG.stronglyMeasurable
     (fun _ ↦ ⟨0⟩)
   refine ⟨H, hH, fun t ht ↦ ?_⟩
@@ -373,8 +374,8 @@ theorem aestronglyMeasurable_prod_from_positive_time
   let ν := volume.restrict (Ioi (0 : ℝ))
   have he : MeasurableEmbedding (Prod.map (Subtype.val : Ioi (0 : ℝ) → ℝ)
       (Subtype.val : K → X)) :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ioi).prodMap
-      (MeasurableEmbedding.subtype_coe hK.measurableSet)
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioi).prodMap
+      (MeasurableEmbedding.subtypeVal hK.measurableSet)
   obtain ⟨G, hG, hGF⟩ := he.exists_stronglyMeasurable_extend hF.stronglyMeasurable
     (fun _ ↦ ⟨(0 : ℝ)⟩)
   apply hG.aestronglyMeasurable.congr

@@ -45,12 +45,12 @@ theorem determinant_derivative {J : ℝ → End} {A : End} {t : ℝ}
       (fun s => (J s xBasis).1 * (J s zBasis).2 -
         (J s zBasis).1 * (J s xBasis).2) := funext fun s => determinant_entries (J s)
   rw [hfun, determinant_entries]
-  convert hd using 1
-  simp only [evalX, evalZ, Function.comp_apply, ContinuousLinearMap.apply_apply,
-    ContinuousLinearMap.comp_apply]
-  rw [column_decomposition A (J t xBasis), column_decomposition A (J t zBasis)]
-  simp [divergence, Prod.smul_def, smul_eq_mul]
-  ring
+  exact (hd.congr_deriv (by
+    simp only [evalX, evalZ, Function.comp_apply, ContinuousLinearMap.apply_apply,
+      ContinuousLinearMap.comp_apply]
+    rw [column_decomposition A (J t xBasis), column_decomposition A (J t zBasis)]
+    simp [divergence, Prod.smul_def, smul_eq_mul]
+    ring))
 
 theorem determinant_expansion {J : ℝ → End} {A : ℝ → End} {T : ℝ} (hT : 0 ≤ T)
     (hinit : J 0 = ContinuousLinearMap.id ℝ Plane)
@@ -62,9 +62,9 @@ theorem determinant_expansion {J : ℝ → End} {A : ℝ → End} {T : ℝ} (hT 
     have h₁ := ((hasDerivAt_id t).const_mul (-(3 / 2) : ℝ)).exp
     have h₂ := determinant_derivative (hvariational t ht)
     rw [hdiv t ht] at h₂
-    convert h₁.mul h₂ using 1
-    simp only [id_eq, mul_one]
-    ring
+    exact (h₁.mul h₂).congr_deriv (by
+      simp only [id_eq, mul_one]
+      ring)
   have hb := (convex_Icc (0 : ℝ) T).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f := g) (f' := fun _ => 0) (C := 0) (fun t ht => (hg t ht).hasDerivWithinAt)
     (fun _ _ => by simp) ⟨le_rfl, hT⟩ ⟨hT, le_rfl⟩

@@ -150,7 +150,7 @@ theorem exists_finite_embedded_stationary_family {K A : Set Plane}
     intro x hx
     obtain ⟨J⟩ := hLocal ⟨x,hx⟩
     exact ⟨J.window,J.coord,J.curve,J.window_open,J.center_in_window,J.coord_convex,
-      continuousOn_iff_continuous_restrict.mpr J.embedded.continuous,J.trace_eq⟩
+      continuousOn_iff_continuous_domRestrict.mpr J.embedded.continuous,J.trace_eq⟩
   let representative (c : ConnectedComponents K) := (ConnectedComponents.surjective_coe c).choose
   have hRep (c : ConnectedComponents K) : ConnectedComponents.mk (representative c) = c :=
     (ConnectedComponents.surjective_coe c).choose_spec

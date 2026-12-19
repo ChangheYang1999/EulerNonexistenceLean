@@ -36,8 +36,8 @@ private theorem lifts_agree [T2Space X] {a : X → ℝ} (hLocal : HasLocalInterv
     EqOn f g I := by
   letI : ConnectedSpace I := isConnected_iff_connectedSpace.mp hI
   let E : Set I := {x | f x = g x}
-  have hfc : Continuous (fun x : I ↦ f x) := continuousOn_iff_continuous_restrict.mp hf
-  have hgc : Continuous (fun x : I ↦ g x) := continuousOn_iff_continuous_restrict.mp hg
+  have hfc : Continuous (fun x : I ↦ f x) := continuousOn_iff_continuous_domRestrict.mp hf
+  have hgc : Continuous (fun x : I ↦ g x) := continuousOn_iff_continuous_domRestrict.mp hg
   have hc : IsClosed E := isClosed_eq hfc hgc
   have ho : IsOpen E := by
     apply isOpen_iff_mem_nhds.mpr
@@ -164,15 +164,15 @@ private theorem local_interval_coordinates_of_compact_curve
     exact ⟨⟨t, ht⟩, Subtype.ext heq⟩
   let E := Equiv.ofBijective e he
   haveI : CompactSpace J := isCompact_iff_compactSpace.mp hJ
-  have hE : Continuous E := (continuousOn_iff_continuous_restrict.mp haγ).subtype_mk _
+  have hE : Continuous E := (continuousOn_iff_continuous_domRestrict.mp haγ).subtype_mk _
   let H := hE.homeoOfEquivCompactToT2
   let g₀ := fun v : V ↦ γ (H.symm v)
   have hg₀ : Continuous g₀ :=
-    (continuousOn_iff_continuous_restrict.mp hγ).comp H.symm.continuous
+    (continuousOn_iff_continuous_domRestrict.mp hγ).comp H.symm.continuous
   let g := Function.extend (Subtype.val : V → ℝ) g₀ (fun _ ↦ x)
   have hg (v : V) : g v = g₀ v := Subtype.val_injective.extend_apply _ _ _
   refine ⟨U, hnhd, hVc, g, ?_, ?_⟩
-  · exact continuousOn_iff_continuous_restrict.mpr (hg₀.congr fun v ↦ (hg v).symm)
+  · exact continuousOn_iff_continuous_domRestrict.mpr (hg₀.congr fun v ↦ (hg v).symm)
   · rintro _ ⟨t, ht, rfl⟩
     change g (H ⟨t, ht⟩) = γ t
     rw [hg]
@@ -244,8 +244,9 @@ private theorem interior_local_level_curve {U a : Scalar} {L c : ℝ} {p : Plane
   let q := angularMomentumSq U
   let V := areaHalfDiskInterior L
   let S := diskLevel U L c
-  have hV : IsOpen V :=
-    (isOpen_lt continuous_const continuous_fst).inter
+  have hV : IsOpen V := by
+    change IsOpen ({b : Plane | 0 < b.1} ∩ {b : Plane | diskRadiusSq b < L ^ 2})
+    exact (isOpen_lt continuous_const continuous_fst).inter
       (isOpen_lt (by unfold diskRadiusSq; fun_prop : Continuous diskRadiusSq) continuous_const)
   obtain ⟨e, hs, he⟩ := local_pair_coordinates hq ha hdet
   let l := fun t : ℝ ↦ (c, t)
@@ -409,8 +410,8 @@ private theorem local_interval_coordinates_of_component
     have h : g (⟨t, ht⟩ : C.interval) = g₀ ⟨t, ht⟩ :=
       Subtype.val_injective.extend_apply _ _ _
     exact congrArg Subtype.val h
-  have hg₀ : Continuous g₀ := (continuousOn_iff_continuous_restrict.mp C.continuous).subtype_mk _
-  have hgC : ContinuousOn g C.interval := continuousOn_iff_continuous_restrict.mpr <|
+  have hg₀ : Continuous g₀ := (continuousOn_iff_continuous_domRestrict.mp C.continuous).subtype_mk _
+  have hgC : ContinuousOn g C.interval := continuousOn_iff_continuous_domRestrict.mpr <|
     hg₀.congr fun t ↦ Subtype.ext (hg t t.2).symm
   let aK : K → ℝ := fun x ↦ a x
   have heq : EqOn (aK ∘ g) (a ∘ C.curve) C.interval := by
@@ -418,7 +419,7 @@ private theorem local_interval_coordinates_of_component
     change a (g t) = a (C.curve t)
     rw [hg t ht]
   have hnhd : g '' C.interval ∈ 𝓝 p := by
-    filter_upwards [continuous_subtype_val.continuousAt.eventually C.covers_level] with x hx
+    filter_upwards [continuous_subtypeVal.continuousAt.eventually C.covers_level] with x hx
     obtain ⟨t, ht, hh⟩ := hx (connectedComponentIn_subset D p₀ x.2)
     exact ⟨t, ht, Subtype.ext ((hg t ht).trans hh)⟩
   have hinj : InjOn (aK ∘ g) C.interval := by
@@ -450,11 +451,11 @@ theorem diskLevel_component_homeomorph_Icc
     letI : CompactSpace D := isCompact_iff_compactSpace.mp hD
     change IsCompact (connectedComponentIn D p₀)
     rw [connectedComponentIn_eq_image (show p₀ ∈ D from hp₀)]
-    exact isClosed_connectedComponent.isCompact.image continuous_subtype_val
+    exact isClosed_connectedComponent.isCompact.image continuous_subtypeVal
   letI : CompactSpace K := isCompact_iff_compactSpace.mp hK
   letI : ConnectedSpace K := isConnected_iff_connectedSpace.mp (isConnected_connectedComponentIn_iff.mpr hp₀)
   let aK : K → ℝ := fun p ↦ a p
-  have hC : Continuous aK := continuousOn_iff_continuous_restrict.mp
+  have hC : Continuous aK := continuousOn_iff_continuous_domRestrict.mp
     (fun p hp ↦ ((ha p (connectedComponentIn_subset D p₀ hp)).continuousAt).continuousWithinAt)
   have hlocal (p : Plane) (hp : p ∈ D) : Nonempty (LocalLevelCurve D a p) := by
     rcases diskLevel_subset_curvedBoundary_or_interior hL.le hc hp with h | ⟨z, hz, rfl⟩
@@ -478,8 +479,9 @@ theorem diskLevel_component_homeomorph_Icc
   exact hne (C.injective_coordinate hs ht (congrArg a (congrArg Subtype.val hxy)))
 
 
-private theorem disk_interior_open (L : ℝ) : IsOpen (areaHalfDiskInterior L) :=
-  (isOpen_lt continuous_const continuous_fst).inter
+private theorem disk_interior_open (L : ℝ) : IsOpen (areaHalfDiskInterior L) := by
+  change IsOpen ({b : Plane | 0 < b.1} ∩ {b : Plane | diskRadiusSq b < L ^ 2})
+  exact (isOpen_lt continuous_const continuous_fst).inter
     (isOpen_lt (by unfold diskRadiusSq; fun_prop : Continuous diskRadiusSq) continuous_const)
 
 private theorem off_axis_mem_closure_disk_interior {L : ℝ} {p : Plane}

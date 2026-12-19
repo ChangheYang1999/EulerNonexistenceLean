@@ -100,7 +100,7 @@ theorem chart_linear_equiv {Y : Plane → Plane} {p : Plane}
     apply ContinuousLinearMap.ext
     intro x
     exact DFunLike.congr_fun (LinearMap.coe_equivOfIsUnitDet hUnit) x
-  refine ⟨A,hY.hasStrictFDerivAt' ?_ (by norm_num)⟩
+  refine ⟨A,hY.hasStrictFDerivAt ?_ (by norm_num)⟩
   rw [hA]
   exact (hY.differentiableAt (by norm_num)).hasFDerivAt
 
@@ -148,7 +148,7 @@ theorem straight_wall_coordinate_sides {T R : Plane → Plane}
   have hT' : HasFDerivAt T (A : Flow.End) (0,0) := hA.symm ▸ hTd
   refine ⟨h₀,?_,?_⟩
   · calc
-      _ = 𝓝 (T (0,0)) := (hT.hasStrictFDerivAt' hT' (by norm_num)).map_nhds_eq_of_equiv
+      _ = 𝓝 (T (0,0)) := (hT.hasStrictFDerivAt hT' (by norm_num)).map_nhds_eq_of_equiv
       _ = _ := congrArg nhds h₀
   have hS : HasFDerivAt (fun p => (T p).2)
       ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (A : Flow.End)) (0,0) :=
@@ -162,7 +162,8 @@ theorem straight_wall_coordinate_sides {T R : Plane → Plane}
     hTrace.mono (fun _ ht => congrArg Prod.snd ht)
   have hDneg : fderiv ℝ (-(fun p => (T p).2)) (0,0) zBasis =
       -fderiv ℝ (fun p => (T p).2) (0,0) zBasis := by
-    rw [hS.neg.fderiv, ContinuousLinearMap.neg_apply, hS.fderiv]
+    rw [hS.neg.fderiv, hS.fderiv]
+    rfl
   have eCases : e = 1 ∨ e = -1 := by
     have h := mul_eq_zero.mp (show (e-1)*(e+1) = 0 by nlinarith only [he])
     exact h.imp (fun h => by linarith) (fun h => by linarith)
@@ -182,9 +183,9 @@ theorem straight_wall_coordinate_sides {T R : Plane → Plane}
     refine ⟨e,he,?_⟩
     rcases eCases with rfl | rfl
     · filter_upwards [H] with p hp
-      simpa only [one_mul] using hp.1
+      simpa only [one_mul, Function.comp_apply] using hp.1
     · filter_upwards [H] with p hp
-      simpa only [neg_mul,one_mul,neg_pos] using hp.2
+      simpa only [neg_mul, one_mul, neg_pos, Function.comp_apply] using hp.2
 
 end
 

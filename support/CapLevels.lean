@@ -117,10 +117,9 @@ theorem curvedBoundary_first_pos {L z : ℝ} (hz : z ∈ Ioo (-L) L) :
 
 theorem curvedBoundary_hasDerivAt (L z : ℝ) :
     HasDerivAt (curvedBoundary L) (-z, 1) z := by
-  have hw : HasDerivAt (halfWidth L) (-z) z := by
-    convert ((hasDerivAt_const z (L ^ 2)).sub ((hasDerivAt_id z).pow 2)).div_const 2 using 1
-    simp only [id_eq]
-    ring
+  have hw : HasDerivAt (halfWidth L) (-z) z :=
+    (((hasDerivAt_const z (L ^ 2)).sub ((hasDerivAt_id z).pow 2)).div_const 2).congr_deriv
+      (by simp; ring)
   exact hw.prodMk (hasDerivAt_id z)
 
 private theorem apply_fderiv_xy (q : Scalar) (p v : Plane) :
@@ -538,15 +537,16 @@ theorem diskLevel_component_meets_curved_boundary
   let V := areaHalfDiskInterior L
   let α := levelFactor B₁ B₂ q
   let K := connectedComponentIn S p₀
-  have hV : IsOpen V :=
-    (isOpen_lt continuous_const continuous_fst).inter
+  have hV : IsOpen V := by
+    change IsOpen ({p : Plane | 0 < p.1} ∩ {p : Plane | diskRadiusSq p < L ^ 2})
+    exact (isOpen_lt continuous_const continuous_fst).inter
       (isOpen_lt (by unfold diskRadiusSq; fun_prop : Continuous diskRadiusSq) continuous_const)
   have hS := diskLevel_isCompact (angularMomentumSq_continuousOn hUcont) (c := c)
   have hK : IsCompact K := by
     letI : CompactSpace S := isCompact_iff_compactSpace.mp hS
     change IsCompact (connectedComponentIn S p₀)
     rw [connectedComponentIn_eq_image (show p₀ ∈ S from hp₀)]
-    exact isClosed_connectedComponent.isCompact.image continuous_subtype_val
+    exact isClosed_connectedComponent.isCompact.image continuous_subtypeVal
   have hKS : K ⊆ S := connectedComponentIn_subset S p₀
   have hKin : K.Nonempty := ⟨p₀, mem_connectedComponentIn hp₀⟩
   by_contra! he

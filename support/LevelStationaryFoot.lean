@@ -28,7 +28,8 @@ private theorem gradient_square_ne_zero {q : Scalar} {p : Plane} (hq : fderiv �
   apply hq
   apply ContinuousLinearMap.ext
   intro v
-  rw [derivative_coordinate, h₁, h₂, zero_mul, zero_mul, zero_add, ContinuousLinearMap.zero_apply]
+  rw [derivative_coordinate, h₁, h₂, zero_mul, zero_mul, zero_add]
+  simp
 
 /-- Along the actual level arc parametrized by the tangency factor `α`, a regular germ's
 velocity is `(2/3) J∇q`. The physical vector field there is `(3/2)α` times that velocity. -/
@@ -198,10 +199,8 @@ theorem regular_arc_branch_derivative
       nhdsWithin_eq_nhds.mpr (Icc_mem_nhds hInt.1 hInt.2)
     rwa [hE] at heq
   have hArc := hgD.congr_of_eventuallyEq hEq
-  have hExp : HasDerivAt (fun u : ℝ ↦ t₀ * Real.exp ((3 / 2 : ℝ) * u)) ((3 / 2 : ℝ) * t) s := by
-    convert (((hasDerivAt_id s).const_mul (3 / 2 : ℝ)).exp.const_mul t₀) using 1
-    · dsimp [t]
-      ring
+  have hExp : HasDerivAt (fun u : ℝ ↦ t₀ * Real.exp ((3 / 2 : ℝ) * u)) ((3 / 2 : ℝ) * t) s :=
+    (((hasDerivAt_id' s).const_mul (3 / 2 : ℝ)).exp.const_mul t₀).congr_deriv (by dsimp [t]; ring)
   change HasDerivAt (fun u : ℝ ↦ A.curve (t₀ * Real.exp ((3 / 2 : ℝ) * u)))
     (B₁ (A.curve t), B₂ (A.curve t)) s
   rw [hd.2]

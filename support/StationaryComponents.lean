@@ -39,7 +39,7 @@ theorem compact_trace_has_finite_components
   intro x
   obtain ⟨W, I, γ, hW, hxW, hI, hC, hImage⟩ := hChart x x.2
   let V : Set K := (Subtype.val : K → Plane) ⁻¹' W
-  refine ⟨V, hW.preimage continuous_subtype_val, hxW, ?_⟩
+  refine ⟨V, hW.preimage continuous_subtypeVal, hxW, ?_⟩
   apply IsInducing.subtypeVal.isPreconnected_image.mp
   have hEq : (Subtype.val : K → Plane) '' V = K ∩ W := by
     ext p

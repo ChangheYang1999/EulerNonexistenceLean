@@ -63,7 +63,7 @@ theorem iteratedDeriv_real_restriction {E : Type*} [NormedAddCommGroup E]
     have hd := ((ha n) (b : ℂ) hb).differentiableAt.hasDerivAt
     have hreal : HasDerivAt ((↑) : ℝ → ℂ) (1 : ℂ) b :=
       Complex.ofRealCLM.hasFDerivAt.hasDerivAt
-    simpa [Function.comp_apply] using (hd.scomp b hreal).deriv
+    exact (hd.scomp b hreal).deriv.trans (by simp [Function.comp_apply])
 
 /-- With a common holomorphic disk, a real parameter derivative commutes with
 every order of the normal derivative. This uses the Cauchy integral formula
@@ -88,11 +88,16 @@ theorem time_derivative_commutes {g h : ℝ → ℂ → ℂ} {t₀ r M : ℝ} {c
     have hn : ‖z θ - c‖ = r := by simpa [dist_eq_norm] using hzs θ
     exact norm_ne_zero_iff.mp (by rw [hn]; exact hr.ne')
   have hw : Continuous w := by
-    unfold w
-    simp only [deriv_circleMap]
-    exact (((continuous_circleMap 0 r).mul continuous_const).mul
-      (continuous_const.div (((continuous_circleMap c r).sub continuous_const).pow _)
-        fun θ => pow_ne_zero _ (hzero θ)))
+    have hnum : Continuous (fun θ : ℝ => deriv (circleMap c r) θ) := by
+      rw [show (fun θ : ℝ => deriv (circleMap c r) θ) = fun θ => circleMap 0 r θ * Complex.I
+        from funext (deriv_circleMap c r)]
+      exact (continuous_circleMap 0 r).mul continuous_const
+    have hden : Continuous (fun θ : ℝ => (z θ - c) ^ (n + 1)) :=
+      ((continuous_circleMap c r).sub continuous_const).pow (n + 1)
+    have hdiv : Continuous (fun θ : ℝ => 1 / (z θ - c) ^ (n + 1)) := by
+      refine (hden.inv₀ (fun θ => pow_ne_zero _ (hzero θ))).congr (fun θ => ?_)
+      simp only [one_div, Pi.inv_apply]
+    exact hnum.mul hdiv
   have hContG (t : ℝ) (ht : t ∈ I₀) : Continuous (G t) :=
     hw.mul ((hg t ht).continuousOn.comp_continuous (continuous_circleMap c r) hzBall)
   have hContH (t : ℝ) (ht : t ∈ I₀) : Continuous (H t) :=
@@ -221,7 +226,10 @@ private theorem hasDerivAt_productJet (k : ℕ) (a b : ℕ → ℝ → ℂ) (t :
       (productJet (k + 1) (fun j => a j t) (fun j => b j t)) t := by
   induction k generalizing a b with
   | zero =>
-    simpa [productJet, add_comm, mul_comm] using (ha 0 le_rfl).mul (hb 0 le_rfl)
+    have hEq' : productJet 1 (fun j => a j t) (fun j => b j t) =
+        a 1 t * b 0 t + a 0 t * b 1 t := by
+      simp [productJet]
+    exact ((ha 0 le_rfl).mul (hb 0 le_rfl)).congr_deriv (by rw [hEq'])
   | succ k ih =>
     have h₁ := ih (fun j => a (j + 1)) b
       (fun j hj => ha (j + 1) (by omega)) (fun j hj => hb j (by omega))

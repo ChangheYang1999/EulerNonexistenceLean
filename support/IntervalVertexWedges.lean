@@ -25,9 +25,9 @@ theorem exists_vertex_wedges [T2Space X] {V : Set X} (hV : V.Finite)
   have hInj : InjOn γ I := by
     intro x hx y hy he
     exact congrArg Subtype.val (hChart.injective (show γ (⟨x,hx⟩ : I).1 = γ (⟨y,hy⟩ : I).1 from he))
-  have hC : ContinuousOn γ I := continuousOn_iff_continuous_restrict.mpr hChart.isEmbedding.continuous
+  have hC : ContinuousOn γ I := continuousOn_iff_continuous_domRestrict.mpr hChart.isEmbedding.continuous
   have hF : F.Finite := Set.Finite.of_injOn (f := γ) (s := F) (t := V \ {v})
-    (fun _ x => x.2) (hInj.mono inter_subset_left) (hV.subset diff_subset)
+    (fun _ x => x.2) (hInj.mono inter_subset_left) (hV.subset sdiff_subset)
   have hsF : s ∈ Fᶜ := by intro h; exact h.2.2 hvEq
   obtain ⟨δ,hδ,hBall⟩ := Metric.isOpen_iff.mp hF.isClosed.isOpen_compl s hsF
   let J := I ∩ Metric.ball s δ
@@ -42,7 +42,7 @@ theorem exists_vertex_wedges [T2Space X] {V : Set X} (hV : V.Finite)
   have hBConv : Convex ℝ B := hJConv.inter (convex_Ioi _)
   have hOpen (U : Set ℝ) (hU : IsOpen U) : IsOpen (γ '' (I ∩ U)) := by
     rw [← image_subtype_preimage]
-    exact hChart.isOpenMap _ (hU.preimage continuous_subtype_val)
+    exact hChart.isOpenMap _ (hU.preimage continuous_subtypeVal)
   have hOW : IsOpen W := hOpen _ Metric.isOpen_ball
   have hOL : IsOpen L := by
     change IsOpen (γ '' ((I ∩ Metric.ball s δ) ∩ Iio s))

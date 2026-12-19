@@ -132,7 +132,7 @@ theorem exists_vertical_piece_of_positive_velocity (A : Segment) {u : ℝ}
   have hRTrace := reparametrization_preserves_trace_and_circulation S hLR hθCont hDerCont hDer hMap hInt rfl rfl
   let clamp := fun t : ℝ ↦ (projIcc l r hLR.le t : ℝ)
   let P := fun t : ℝ ↦ pointAt t (R.path (clamp t)).re
-  have hClamp : Continuous clamp := continuous_subtype_val.comp continuous_projIcc
+  have hClamp : Continuous clamp := continuous_subtypeVal.comp continuous_projIcc
   have hP : Continuous P := by
     have hLine : Continuous (R.path ∘ clamp) := R.continuous.comp_continuous hClamp
       (fun t ↦ (projIcc l r hLR.le t).2)

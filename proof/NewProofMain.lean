@@ -11,8 +11,9 @@ import Section3Analytic
 /-!
 # Complete Machine Verification of the Current Manuscript (`main.tex`)
 
-Assembles all modules of the current proof in `/Users/changheyang/EulerCurrentLean/newproof/`
-with zero `sorry`, zero custom axioms, and zero modifications to `base/`.
+Assembles all modules of the current proof with zero `sorry`, zero custom axioms,
+and exact explicit theorem declarations matching `challenge/Challenge.lean` for
+`lake comparator`.
 
 ## Results Verified
 - `proposition5_half_disk_nonexistence`: Half-disk nonexistence (`lem:disk`, `HalfDiskNonexistence`)
@@ -39,7 +40,9 @@ with zero `sorry`, zero custom axioms, and zero modifications to `base/`.
 
 namespace CurrentEuler.Main
 
-open CriticalEuler (HalfDiskNonexistence)
+open CriticalEuler
+open CriticalEuler.LocalHalfDiskProfiles (SmoothAxisRegularOnDisk)
+open CurrentEuler.Section1
 
 noncomputable section
 
@@ -48,30 +51,75 @@ theorem proposition5_half_disk_nonexistence : HalfDiskNonexistence :=
   CurrentEuler.Section2.prop5_from_prop11 CurrentEuler.Section3.proposition11_local_min
 
 /-- Theorem 1 (`thm:main`). -/
-def theorem1_critical_nonexistence :=
-  @CurrentEuler.Section1.thm1_critical_nonexistence_of proposition5_half_disk_nonexistence
+theorem theorem1_critical_nonexistence
+    {U Ω Ψ : Scalar} (hU : SmoothAxisRegular U) (hΩ : SmoothAxisRegular Ω)
+    (hΨ : SmoothAxisRegular Ψ) (hEquations : CriticalEquationsOn U Ω Ψ {x | 0 < x.1})
+    (hFar : FarFieldSmall (fun x => |Ψ x| + physicalGradientLength Ψ x)) :
+    ∀ x : Plane, 0 ≤ x.1 → U x = 0 ∧ Ω x = 0 ∧ Ψ x = 0 :=
+  CurrentEuler.Section1.thm1_critical_nonexistence_of proposition5_half_disk_nonexistence
+    hU hΩ hΨ hEquations hFar
 
 /-- Corollary 2 (`cor:no-swirl-stagnation`). -/
-def corollary2_no_swirl_stagnation :=
-  @CurrentEuler.Section1.cor2_no_swirl_stagnation_of proposition5_half_disk_nonexistence
+theorem corollary2_no_swirl_stagnation
+    {lam : ℝ} {U Ω Ψ : Scalar}
+    (hU : SmoothAxisRegular U) (hΩ : SmoothAxisRegular Ω) (hΨ : SmoothAxisRegular Ψ)
+    (hEquations : SelfSimilarEquationsOn lam U Ω Ψ {x | 0 < x.1})
+    (hFar : FarFieldSmall (fun x => |Ψ x| + physicalGradientLength Ψ x)) :
+    ¬ ∃ p : Plane, 0 < p.1 ∧ driftLambda₁ lam Ψ p = 0 ∧ driftLambda₂ lam Ψ p = 0 ∧
+      p.1 * U p ≠ 0 :=
+  CurrentEuler.Section1.cor2_no_swirl_stagnation_of proposition5_half_disk_nonexistence
+    hU hΩ hΨ hEquations hFar
 
 /-- Sublinear variant of Corollary 2. -/
-def corollary2_sublinear_variant :=
-  @CurrentEuler.Section1.cor2_sublinear_variant_of proposition5_half_disk_nonexistence
+theorem corollary2_sublinear_variant
+    {lam : ℝ} {U Ω Ψ : Scalar}
+    (hU : SmoothAxisRegular U) (hΩ : SmoothAxisRegular Ω) (hΨ : SmoothAxisRegular Ψ)
+    (hEquations : SelfSimilarEquationsOn lam U Ω Ψ {x | 0 < x.1})
+    (hSub : SublinearMeridional Ψ) :
+    ¬ ∃ p : Plane, 0 < p.1 ∧ driftLambda₁ lam Ψ p = 0 ∧ driftLambda₂ lam Ψ p = 0 ∧
+      p.1 * U p ≠ 0 :=
+  CurrentEuler.Section1.cor2_sublinear_variant_of proposition5_half_disk_nonexistence
+    hU hΩ hΨ hEquations hSub
 
 /-- Corollary 3 (`cor:decay`). -/
-def corollary3_no_derivative_decay :=
-  @CurrentEuler.Section1.cor3_no_derivative_decay_of proposition5_half_disk_nonexistence
+theorem corollary3_no_derivative_decay
+    {U Ω Ψ : Scalar} (hU : SmoothAxisRegular U) (hΩ : SmoothAxisRegular Ω)
+    (hΨ : SmoothAxisRegular Ψ) (hEquations : CriticalEquationsOn U Ω Ψ {x | 0 < x.1})
+    (hPsiFar : FarFieldSmall Ψ) (hOmegaFar : FarFieldSmall Ω) :
+    ∀ x : Plane, 0 ≤ x.1 → U x = 0 ∧ Ω x = 0 ∧ Ψ x = 0 :=
+  CurrentEuler.Section1.cor3_no_derivative_decay_of proposition5_half_disk_nonexistence
+    hU hΩ hΨ hEquations hPsiFar hOmegaFar
 
 /-- Corollary 4 (`cor:sublinear`). -/
-def corollary4_sublinear_meridional_velocity :=
-  @CurrentEuler.Section1.cor4_sublinear_meridional_velocity_of proposition5_half_disk_nonexistence
+theorem corollary4_sublinear_meridional_velocity
+    {U Ω Ψ : Scalar} (hU : SmoothAxisRegular U) (hΩ : SmoothAxisRegular Ω)
+    (hΨ : SmoothAxisRegular Ψ) (hEquations : CriticalEquationsOn U Ω Ψ {x | 0 < x.1})
+    (hSub : SublinearMeridional Ψ) :
+    ∃ C₀ : ℝ, ∀ p : Plane, 0 ≤ p.1 →
+      U p = 0 ∧ Ω p = 0 ∧ Ψ p = C₀ ∧ meridionalVel₁ Ψ p = 0 ∧ meridionalVel₂ Ψ p = 2 * C₀ :=
+  CurrentEuler.Section1.cor4_sublinear_meridional_velocity_of proposition5_half_disk_nonexistence
+    hU hΩ hΨ hEquations hSub
 
 /-- Proposition 5 (`lem:disk`) on a bounded ball `B_R^+`. -/
-def proposition5_half_disk :=
-  @CurrentEuler.Section1.prop5_half_disk_of proposition5_half_disk_nonexistence
+theorem proposition5_half_disk
+    {U Ω Ψ : Scalar} {L R : ℝ} (hL : 0 < L) (hLR : L < R)
+    (hU : SmoothAxisRegularOnDisk U R) (hΩ : SmoothAxisRegularOnDisk Ω R)
+    (hΨ : SmoothAxisRegularOnDisk Ψ R)
+    (hEquations : CriticalEquationsOn U Ω Ψ {x | 0 < x.1 ∧ radiusSquared x < L ^ 2})
+    (hOut : ∀ x : Plane, 0 < x.1 → radiusSquared x = L ^ 2 →
+      0 < x.1 * physicalDrift₁ Ψ x + x.2 * physicalDrift₂ Ψ x) :
+    ∀ x : Plane, 0 ≤ x.1 → radiusSquared x ≤ L ^ 2 → U x = 0 ∧ Ω x = 0 :=
+  CurrentEuler.Section1.prop5_half_disk_of proposition5_half_disk_nonexistence
+    hL hLR hU hΩ hΨ hEquations hOut
 
-export CurrentEuler.Section1 (remark6_linear_growth_example)
+/-- Remark 6 (`remark:nonzero-vorticity`). -/
+theorem remark6_linear_growth_example :
+    SmoothAxisRegular remarkU ∧ SmoothAxisRegular remarkOmega ∧ SmoothAxisRegular remarkPsi ∧
+    CriticalEquationsOn remarkU remarkOmega remarkPsi {p : Plane | 0 < p.1} ∧
+    (∃ C ≥ (0 : ℝ), ∀ p : Plane, 0 ≤ p.1 → meridionalSpeed remarkPsi p ≤ C * physicalRadius p) ∧
+    (∃ p : Plane, 0 < p.1 ∧ remarkOmega p ≠ 0) :=
+  CurrentEuler.Section1.remark6_linear_growth_example
+
 export CurrentEuler.Section2
   (lemma7_vorticity_on_critical_set
    lemma8_part_i_dense_regular_values

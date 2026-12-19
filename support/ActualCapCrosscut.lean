@@ -30,6 +30,25 @@ private theorem reparametrized_orbit_is_regular {B : Plane → Plane} {A : Set P
   exact ⟨(hFlow.contDiffAt.comp u hτ).congr_of_eventuallyEq hGerm,
     hDer.deriv.symm ▸ smul_ne_zero hτ' hNonzero⟩
 
+private theorem reparametrized_log_orbit_is_regular {B : Plane → Plane} {A : Set Plane}
+    (F : SmoothCapFlow B A) {x : Plane} {γ : ℝ → Plane} {T a b u : ℝ}
+    (hGerm : γ =ᶠ[𝓝 u] fun v => F.flow x (T + Real.log ((v - a) / b) / (3 / 2)))
+    (hb : b ≠ 0) (hp : (u - a) / b ≠ 0)
+    (hNonzero : F.field (F.flow x (T + Real.log ((u - a) / b) / (3 / 2))) ≠ 0) :
+    ContDiffAt ℝ 1 γ u ∧ deriv γ u ≠ 0 := by
+  let τ := fun v : ℝ => T + Real.log ((v - a) / b) / (3 / 2)
+  have hA : ContDiffAt ℝ 1 (fun v : ℝ => (v - a) / b) u := by fun_prop
+  have hC : ContDiffAt ℝ 1 τ u :=
+    contDiffAt_const.add (((Real.contDiffAt_log.mpr hp).comp u hA).div_const _)
+  have hD : HasDerivAt (fun v : ℝ => (v - a) / b) (1 / b) u :=
+    ((hasDerivAt_id u).sub_const a).div_const b
+  have hτ : HasDerivAt τ ((1 / b) * ((u - a) / b)⁻¹ / (3 / 2)) u :=
+    ((((Real.hasDerivAt_log hp).comp u hD).div_const (3 / 2)).const_add T).congr_deriv (by ring)
+  have hnτ : deriv τ u ≠ 0 := by
+    rw [hτ.deriv]
+    exact div_ne_zero (mul_ne_zero (div_ne_zero one_ne_zero hb) (inv_ne_zero hp)) (by norm_num)
+  exact reparametrized_orbit_is_regular F hGerm hC hnτ hNonzero
+
 /-- A first exit from the cap cannot hit its invariant regular-level boundary. Momentum is
 constant up to the exit, and connectedness would put the entire orbit segment in that same
 regular-level component, contrary to the initial point lying off its trace. -/
@@ -58,7 +77,7 @@ theorem first_exit_misses_invariant_level
     exact h
   have hConstBefore (t : ℝ) (ht : t ∈ Ico 0 τ) : q (P t) = q (P 0) := by
     have h := (convex_Icc (0 : ℝ) t).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (f := q ∘ P) (f' := fun _ ↦ 0) (C := 0)
+      (f := q ∘ P) (f' := fun _ ↦ 0) (C := 0) (s := Icc (0 : ℝ) t)
       (fun s hs ↦ (hDeriv s ⟨hs.1, hs.2.trans_lt ht.2⟩).hasDerivWithinAt)
       (fun _ _ ↦ by simp) ⟨le_rfl, ht.1⟩ ⟨ht.1, le_rfl⟩
     exact sub_eq_zero.mp (norm_le_zero_iff.mp (by simpa only [zero_mul, Function.comp_apply] using h))
@@ -127,7 +146,7 @@ theorem exists_actual_escaping_cap_crosscut
   have hScale (n : ℕ) : volume (backward n '' A) ≤ rate ^ n * volume A := by
     have he := F.backward_volume hDiv hOpen.measurableSet (G := A) Subset.rfl (Nat.cast_nonneg n)
     change volume (backward n '' A) = ENNReal.ofReal (Real.exp (-(3 / 2 : ℝ) * (n : ℝ))) * volume A at he
-    rw [he, mul_comm (-(3 / 2 : ℝ)), Real.exp_nat_mul, ENNReal.ofReal_pow (Real.exp_pos _).le]
+    rw [he, mul_comm (-(3 / 2 : ℝ)), Real.exp_natCast_mul, ENNReal.ofReal_pow (Real.exp_pos _).le]
   obtain ⟨t, ht, hFoot, ⟨bNeg, hbNeg, hNeg, nNeg, hnNeg⟩, ⟨bPos, hbPos, hPos, nPos, hnPos⟩⟩ :=
     CapGeometry.exists_stationary_foot_with_two_escaping_arms hOpen.measurableSet hFinite hlr hρ
       forward backward hRate hMeas hInv hScale Y DY hYm hMap hInj hYD hYdet
@@ -252,30 +271,18 @@ theorem exists_actual_escaping_cap_crosscut
     exact Or.inl (hγMap ⟨h, h₂⟩)
   · intro u _ hu
     rcases lt_or_gt_of_ne hu with h | h
-    · have hp : 0 < 1-u/s := sub_pos.mpr ((div_lt_one hs.1).mpr h)
-      let τ := fun v : ℝ => TNeg+Real.log (1-v/s)/(3/2)
-      have hA : ContDiffAt ℝ 1 (fun v : ℝ => 1-v/s) u := by fun_prop
-      have hC : ContDiffAt ℝ 1 τ u :=
-        contDiffAt_const.add (((Real.contDiffAt_log.mpr hp.ne').comp u hA).div_const _)
-      have hD := ((hasDerivAt_id u).div_const s).const_sub 1
-      have hτ := (((Real.hasDerivAt_log hp.ne').scomp u hD).div_const (3/2)).const_add TNeg
-      have hnτ : deriv τ u ≠ 0 := by
-        rw [show deriv τ u = (-(1/s))*(1-u/s)⁻¹/(3/2) from hτ.deriv]
-        exact div_ne_zero (mul_ne_zero (neg_ne_zero.mpr (div_ne_zero one_ne_zero hs.1.ne'))
-          (inv_ne_zero hp.ne')) (by norm_num)
-      exact reparametrized_orbit_is_regular F (hLGerm u h) hC hnτ (hNZ bNeg hNb hbNeg.2.ne (τ u))
-    · have hp : 0 < (u-s)/(1-s) := div_pos (sub_pos.mpr h) (sub_pos.mpr hs.2)
-      let τ := fun v : ℝ => TPos+Real.log ((v-s)/(1-s))/(3/2)
-      have hA : ContDiffAt ℝ 1 (fun v : ℝ => (v-s)/(1-s)) u := by fun_prop
-      have hC : ContDiffAt ℝ 1 τ u :=
-        contDiffAt_const.add (((Real.contDiffAt_log.mpr hp.ne').comp u hA).div_const _)
-      have hD := ((hasDerivAt_id u).sub_const s).div_const (1-s)
-      have hτ := (((Real.hasDerivAt_log hp.ne').scomp u hD).div_const (3/2)).const_add TPos
-      have hnτ : deriv τ u ≠ 0 := by
-        rw [show deriv τ u = (1/(1-s))*((u-s)/(1-s))⁻¹/(3/2) from hτ.deriv]
-        exact div_ne_zero (mul_ne_zero (div_ne_zero one_ne_zero (sub_pos.mpr hs.2).ne')
-          (inv_ne_zero hp.ne')) (by norm_num)
-      exact reparametrized_orbit_is_regular F (hRGerm u h) hC hnτ (hNZ bPos hPb hbPos.1.ne' (τ u))
+    · have hp : 0 < 1 - u / s := sub_pos.mpr ((div_lt_one hs.1).mpr h)
+      have hs0 : s ≠ 0 := hs.1.ne'
+      have hEq (v : ℝ) : 1 - v / s = (v - s) / (-s) := by field_simp; ring
+      have hG : γ =ᶠ[𝓝 u] fun v => F.flow (fiber bNeg) (TNeg + Real.log ((v - s) / (-s)) / (3 / 2)) := by
+        simpa only [N, hEq] using hLGerm u h
+      have hp' : (u - s) / (-s) ≠ 0 := (hEq u ▸ hp).ne'
+      exact reparametrized_log_orbit_is_regular F hG (neg_ne_zero.mpr hs0) hp'
+        (hNZ bNeg hNb hbNeg.2.ne _)
+    · have hb : 1 - s ≠ 0 := (sub_pos.mpr hs.2).ne'
+      have hp : 0 < (u - s) / (1 - s) := div_pos (sub_pos.mpr h) (sub_pos.mpr hs.2)
+      exact reparametrized_log_orbit_is_regular F (hRGerm u h) hb hp.ne'
+        (hNZ bPos hPb hbPos.1.ne' _)
 
 /-- Two actual cut traces are disjoint if their stationary feet are distinct. At every point
 of each trace the backward flow converges to its own foot. -/

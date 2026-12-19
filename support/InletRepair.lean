@@ -158,7 +158,6 @@ theorem mixed_bound_after_three {L : ℕ → ℕ → ℝ} {D B : ℝ} (hD : 0 �
     calc
       _ ≤ D * P ^ 3 * 6 := by
         gcongr
-        exact hP
       _ = 6 * D * P ^ 3 := by ring
       _ ≤ C := le_max_right _ _
   calc

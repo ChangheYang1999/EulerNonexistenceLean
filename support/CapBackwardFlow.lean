@@ -32,7 +32,7 @@ theorem exists_bounded_lipschitz_extension_on_rectangle
   let K : ℝ≥0 := ⟨max a 0, le_max_right _ _⟩
   have hCQ : Convex ℝ Q := (convex_Icc _ _).prod (convex_Icc _ _)
   have hLip : LipschitzOnWith K B Q := by
-    apply hCQ.lipschitzOnWith_of_nnnorm_fderiv_le (𝕜 := ℝ)
+    apply hCQ.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ)
     · intro p hp
       exact ((hB.differentiableOn (by decide)) p (hQR hp)).differentiableAt (hR.mem_nhds (hQR hp))
     · intro p hp
@@ -43,10 +43,10 @@ theorem exists_bounded_lipschitz_extension_on_rectangle
   let clip : Plane → Plane := fun p ↦ ((projIcc l r hLR p.1 : ℝ), (projIcc d u hDU p.2 : ℝ))
   have hClip (p : Plane) : clip p ∈ Q := ⟨(projIcc l r hLR p.1).2, (projIcc d u hDU p.2).2⟩
   have hFirstLip : LipschitzWith 1 (fun p : Plane ↦ (projIcc l r hLR p.1 : ℝ)) := by
-    simpa only [mul_one] using ((LipschitzWith.subtype_val (Icc l r)).comp
+    simpa only [mul_one, Function.comp_def] using ((LipschitzWith.subtypeVal (Icc l r)).comp
       (LipschitzWith.projIcc hLR)).comp LipschitzWith.prod_fst
   have hSecondLip : LipschitzWith 1 (fun p : Plane ↦ (projIcc d u hDU p.2 : ℝ)) := by
-    simpa only [mul_one] using ((LipschitzWith.subtype_val (Icc d u)).comp
+    simpa only [mul_one, Function.comp_def] using ((LipschitzWith.subtypeVal (Icc d u)).comp
       (LipschitzWith.projIcc hDU)).comp LipschitzWith.prod_snd
   have hClipLip : LipschitzWith 1 clip := by simpa only [max_self] using hFirstLip.prodMk hSecondLip
   have hClipEq (p : Plane) (hp : p ∈ Q) : clip p = p := by

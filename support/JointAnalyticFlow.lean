@@ -41,7 +41,7 @@ omit [NormedSpace ℂ E] [CompleteSpace E] in
 private def primitivePath (w : Paths E) : Paths E :=
   ⟨fun t => ∫ u in (0 : ℝ)..t, extendPath w u,
     (intervalIntegral.continuous_primitive
-      (fun a b => (continuous_extendPath w).intervalIntegrable a b) 0).comp continuous_subtype_val⟩
+      (fun a b => (continuous_extendPath w).intervalIntegrable a b) 0).comp continuous_subtypeVal⟩
 
 private theorem primitivePath_bound (w : Paths E) : ‖primitivePath w‖ ≤ ‖w‖ := by
   apply (ContinuousMap.norm_le _ (norm_nonneg _)).mpr
@@ -106,7 +106,16 @@ private theorem residual_strictDerivative {B : E → E} {x₀ : E}
     exact ((primitive : Paths E →L[ℂ] Paths E).analyticAt _).comp (hS.comp (f := b) (b.analyticAt p))
   have h := (a.hasStrictFDerivAt (x := p)).prodMk
     ((b.hasStrictFDerivAt (x := p)).sub ((a.hasStrictFDerivAt (x := p)).smul hB'.hasStrictFDerivAt))
-  simpa only [p, a, b, ContinuousLinearMap.coe_fst', zero_smul, zero_add] using h
+  have hres : HasStrictFDerivAt (residual B)
+      (a.prod
+        (b -
+          (a p • fderiv ℂ (fun q => primitive (superposition B q.2)) p +
+            a.smulRight (primitive (superposition B p.2))))) p :=
+    h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by
+      change (q.1, q.2 - q.1 • primitive (superposition B q.2)) = _
+      rfl)
+  rw [show a p = 0 from rfl, zero_smul, zero_add] at hres
+  exact hres
 
 private theorem residual_analyticAt {B : E → E} {x₀ : E}
     (hB : AnalyticAt ℂ B x₀) : AnalyticAt ℂ (residual B) (0, ContinuousMap.const UnitTime x₀) := by

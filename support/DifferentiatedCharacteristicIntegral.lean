@@ -54,7 +54,7 @@ theorem normalized_directional_integral_identity
     _ = c * iteratedFDeriv ℝ m Y p v := by
       change iteratedFDeriv ℝ m (fun q => c • Y q) p v = _
       rw [iteratedFDeriv_const_smul_apply' (a := c) (hC.contDiffAt (hU.mem_nhds hp)),
-        ContinuousMultilinearMap.smul_apply, smul_eq_mul]
+        smul_apply, smul_eq_mul]
     _ = c * L (∫ u, iteratedFDeriv ℝ m (F · u) p ∂μ) := by rw [hEq', hDerivative]; rfl
     _ = _ := by rw [← L.integral_comp_comm hDInt, integral_const_mul]; rfl
 

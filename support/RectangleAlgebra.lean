@@ -36,7 +36,7 @@ theorem interval_square_average {a b x : ℝ} (hab : a < b) (hx : x ∈ Icc a b)
   have hfc : ContinuousOn f (Icc a b) := fun y hy => (hder y hy).continuousAt.continuousWithinAt
   have hE : IntegrableOn (fun y => f y ^ 2 + df y ^ 2) (Icc a b) :=
     continuous_integrable ((hfc.pow 2).add (hc.pow 2))
-  have hfi := continuous_integrable (hfc.pow 2)
+  have hfi : IntegrableOn (fun y => f y ^ 2) (Icc a b) := continuous_integrable (hfc.pow 2)
   have hfiE : (∫ y in Icc a b, f y ^ 2) ≤ E :=
     integral_mono_on_set measurableSet_Icc hfi hE fun _ _ => le_add_of_nonneg_right (sq_nonneg _)
   have hdiff (t : ℝ) (ht : t ∈ Icc a b) : f x ^ 2 ≤ f t ^ 2 + E := by
@@ -274,7 +274,7 @@ private theorem jet_integrable {l r : Plane} {u : Scalar} (J : JetIndex)
 
 private theorem H2_integrable {l r : Plane} {u : Scalar} (hu : ∀ p ∈ Icc l r, ContDiffAt ℝ 2 u p) :
     IntegrableOn (fun p => ∑ J : JetIndex, jet J u p ^ 2) (Icc l r) :=
-  integrable_finset_sum Finset.univ (fun J _ => jet_integrable J hu)
+  integrable_finsetSum Finset.univ (fun J _ => jet_integrable J hu)
 
 private theorem jet_le_sum (J : JetIndex) (u : Scalar) (p : Plane) :
     jet J u p ^ 2 ≤ ∑ I : JetIndex, jet I u p ^ 2 :=
@@ -424,10 +424,10 @@ private theorem four_integral {l r : Plane} {f a b c d : Scalar} {B : ℝ}
     (hcB : (∫ p in Icc l r, c p ^ 2) ≤ B) (hdB : (∫ p in Icc l r, d p ^ 2) ≤ B) :
     (∫ p in Icc l r, f p ^ 2) ≤ 16 * B := by
   rw [setIntegral_congr_fun measurableSet_Icc (fun p hp => congrArg (fun z : ℝ => z ^ 2) (heq hp))]
-  have hAi := box_integrable (ha.pow 2)
-  have hBi := box_integrable (hb.pow 2)
-  have hCi := box_integrable (hc.pow 2)
-  have hDi := box_integrable (hd.pow 2)
+  have hAi : IntegrableOn (fun p => a p ^ 2) (Icc l r) := box_integrable (ha.pow 2)
+  have hBi : IntegrableOn (fun p => b p ^ 2) (Icc l r) := box_integrable (hb.pow 2)
+  have hCi : IntegrableOn (fun p => c p ^ 2) (Icc l r) := box_integrable (hc.pow 2)
+  have hDi : IntegrableOn (fun p => d p ^ 2) (Icc l r) := box_integrable (hd.pow 2)
   have h := integral_mono_on_set measurableSet_Icc (box_integrable ((((ha.add hb).add hc).add hd).pow 2))
     ((((hAi.add hBi).add hCi).add hDi).const_mul 4) (fun p _ => by
       change (a p + b p + c p + d p) ^ 2 ≤ 4 * (a p ^ 2 + b p ^ 2 + c p ^ 2 + d p ^ 2)
@@ -485,7 +485,7 @@ theorem rectangle_H2_algebra {l r : Plane} {u v : Scalar} (h₁ : l.1 < r.1) (h�
           (first_product_energy h₁ h₂ hu hv j i) (first_product_energy h₁ h₂ hu hv i j)
           (zeroth_product_energy h₁ h₂ hu hv (some (.inr (i,j))))
   unfold scalarH2Squared
-  rw [integral_finset_sum Finset.univ (fun J _ => jet_integrable J hprod)]
+  rw [integral_finsetSum Finset.univ (fun J _ => jet_integrable J hprod)]
   calc
     _ ≤ ∑ _J : JetIndex, 16 * B := Finset.sum_le_sum fun J _ => hJet J
     _ = _ := by simp [JetIndex, B, scalarH2Squared]; ring

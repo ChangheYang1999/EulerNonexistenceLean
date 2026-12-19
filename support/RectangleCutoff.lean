@@ -84,9 +84,9 @@ private theorem line_derivative_bound {a b δ M : ℝ} (hδ : 0 < δ)
   have hL : HasDerivAt L (4 / δ) x := by
     simpa using ((((hasDerivAt_id x).sub_const a).sub_const (δ / 4)).const_mul 4).div_const δ
   have hR : HasDerivAt R (-(4 / δ)) x := by
-    convert ((((hasDerivAt_const x b).sub (hasDerivAt_id x)).sub_const
-      (δ / 4)).const_mul 4).div_const δ using 1
-    ring
+    simpa only [R, id_eq, zero_sub, mul_neg, mul_one, neg_div] using
+      ((((hasDerivAt_const x b).fun_sub (hasDerivAt_id x)).sub_const
+        (δ / 4)).const_mul 4).div_const δ
   have hder := Real.smoothTransition.contDiff.differentiable (n := 1) one_ne_zero
   have h₁ := (hder (L x)).hasDerivAt.comp x hL
   have h₂ := (hder (R x)).hasDerivAt.comp x hR

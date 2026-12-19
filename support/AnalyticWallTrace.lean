@@ -44,7 +44,9 @@ theorem analyticAt_of_eventually_hasDerivAt {f g : ℝ → ℝ} {x : ℝ}
       Complex.ofRealCLM.hasFDerivAt.hasDerivAt
     have hA' := (hA _ htC).scomp t hOfReal
     have hReal := Complex.reCLM.hasFDerivAt.comp_hasDerivAt t hA'
-    simpa [R,Function.comp_apply,htEq] using hReal
+    have hval := hReal.congr_deriv (show _ = g t by simp [htEq])
+    convert hval using 1
+    rfl
   have hF (t : ℝ) (ht : t ∈ ball x r) : HasDerivAt f (g t) t :=
     hrDeriv (ball_subset_ball ((min_le_right _ _).trans (min_le_right _ _)) ht)
   have hD : EqOn f R (ball x r) := by

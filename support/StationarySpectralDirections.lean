@@ -31,7 +31,7 @@ theorem stationary_center_and_expanding_directions {B : Plane → Plane} {p : Pl
   have hJ : J.det = 0 := by
     have hE : J.det = L.det + a*(a-((L (1,0)).1+(L (0,1)).2)) := by
       rw [planar_det_entries,planar_det_entries]
-      simp [J, ContinuousLinearMap.sub_apply,ContinuousLinearMap.smul_apply,Prod.smul_def]
+      simp [J, Prod.smul_def]
       ring
     rw [hE,hDet,hTr,sub_self,mul_zero,add_zero]
   obtain ⟨c,hc,hc0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot

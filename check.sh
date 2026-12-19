@@ -62,4 +62,8 @@ if echo "$OUT" | grep -qE 'sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler'; then
   echo "ERROR: Non-standard axiom detected!"
   exit 1
 fi
+
+echo "=== 4. Running lake comparator against challenge/Challenge.lean ==="
+./run_comparator.sh
+
 echo "=== ALL CHECKS PASSED ==="

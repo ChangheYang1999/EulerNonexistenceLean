@@ -53,17 +53,17 @@ private theorem cubic_oscillation
   have hyd : y ∈ S := ⟨hy, le_of_eq (dist_eq_norm y x)⟩
   have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC x hx)
   have hbound₂ (z : Plane) (hz : z ∈ S) : ‖fderiv ℝ (fderiv ℝ f) z‖ ≤ C * d := by
-    have hb := hS.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (f := fderiv ℝ (fderiv ℝ f))
+    have hb := hS.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (s := S) (f := fderiv ℝ (fderiv ℝ f))
       (fun p hp ↦ h₃ p hp.1) (fun p hp ↦ hC p hp.1) hxd hz
     rw [hz₂, sub_zero] at hb
     exact hb.trans (mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using hz.2) hC₀)
   have hbound₁ (z : Plane) (hz : z ∈ S) : ‖fderiv ℝ f z‖ ≤ (C * d) * d := by
-    have hb := hS.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (f := fderiv ℝ f)
+    have hb := hS.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (s := S) (f := fderiv ℝ f)
       (fun p hp ↦ h₂ p hp.1) hbound₂ hxd hz
     rw [hz₁, sub_zero] at hb
     exact hb.trans
       (mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using hz.2) (mul_nonneg hC₀ (norm_nonneg _)))
-  have hb := hS.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
+  have hb := hS.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (s := S)
     (fun p hp ↦ h₁ p hp.1) hbound₁ hxd hyd
   convert hb using 1
   dsimp [d]
@@ -119,8 +119,8 @@ theorem measure_flat_critical_values
   have himage := hlocal.hausdorffMeasure_image_le (by norm_num : (0 : ℝ≥0) < 3)
     (d := 1) (by norm_num)
   norm_num only [NNReal.coe_ofNat, mul_one, ENNReal.rpow_one] at himage
-  rw [hausdorffMeasure_real, hzero, Measure.coe_zero, Pi.zero_apply, mul_zero] at himage
-  exact le_antisymm himage (zero_le _)
+  rw [hausdorffMeasure_real, hzero, FunLike.coe_zero, Pi.zero_apply, mul_zero] at himage
+  exact le_antisymm himage zero_le
 
 private theorem vertical_derivative_invertible (g : Plane → ℝ) (p : Plane)
     (h : fderiv ℝ g p (0, 1) ≠ 0) :
@@ -160,7 +160,8 @@ private theorem measure_critical_image_locally_of_vertical
       rw [heq]
       exact hF x hx.1
     have hh := (hfx.comp x.1 hd.hasFDerivAt).hasDerivAt
-    simpa only [ContinuousLinearMap.zero_comp, ContinuousLinearMap.zero_apply] using hh
+    simpa only [φ, Function.comp_def, ContinuousLinearMap.zero_comp,
+      show (0 : ℝ →L[ℝ] ℝ) 1 = 0 from rfl] using hh
   refine ⟨V, hV, measure_mono_null ?_ (CapGeometry.measure_image_of_zero_derivative φ T hflat)⟩
   rintro _ ⟨x, hx, rfl⟩
   have heq := hx.2.1.mp ((hG x hx.1).trans (hG p hp).symm)
@@ -247,7 +248,8 @@ theorem measure_nonflat_critical_values
       simp [L]
     refine ⟨g, hg, fun x hx ↦ ?_, hder ▸ hv⟩
     change (fderiv ℝ f x) v = 0
-    rw [hx.2.1, ContinuousLinearMap.zero_apply]
+    rw [hx.2.1]
+    rfl
   rcases haxis with ha | ha
   · obtain ⟨g, h1, hg0, hdir⟩ := haux _ ha
     exact measure_critical_image_locally_of_vertical hp hF hg0 h1 hdir

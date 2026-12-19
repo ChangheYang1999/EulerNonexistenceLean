@@ -147,7 +147,7 @@ theorem local_joint_germ_propagation {B : E → E} {Y : ℝ × ℝ → E}
       HasDerivAt y (B (y v)) v := by
     have hp := (hK (hInside hv)).1
     have hA : HasDerivAt (fun w : ℝ => s+w) 1 v := (hasDerivAt_id v).const_add s
-    simpa only [y,Function.comp_apply,one_smul] using (hODE (s+v) hp.1 q.2 hp.2).scomp v hA
+    simpa only [y,Function.comp_def,one_smul] using (hODE (s+v) hp.1 q.2 hp.2).scomp v hA
   have hMatchEq := hMatchBall hMatchP y (by simp [y]) hD
     (fun v hv => ((hK (hInside hv)).2).trans_le (min_le_left _ _))
   change G ((q.1 : ℂ) - (s : ℂ),F (q.2 : ℂ)) = Y q

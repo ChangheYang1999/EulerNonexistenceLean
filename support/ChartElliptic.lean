@@ -181,7 +181,7 @@ private theorem physical_integral_to_chart {Y : Plane → Plane} {l r a b : Plan
     (∫ q in Icc a b, g q) = ∫ p in Icc l r, g (Y p) := by
   calc
     _ = ∫ q in Y '' Icc l r, g q :=
-      setIntegral_eq_of_subset_of_forall_diff_eq_zero measurableSet_Icc hbox
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Icc hbox
         (fun q hq => hzero q hq.2)
     _ = _ := chart_change_of_variables h g
 

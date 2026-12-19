@@ -42,7 +42,7 @@ private theorem smooth_evaluation
   | zero =>
     let empty : Fin 0 → E := fun i => Fin.elim0 i
     have he (y : X) : v y = empty := Subsingleton.elim _ _
-    simpa only [he] using
+    simpa only [he, Function.comp_def, ContinuousMultilinearMap.apply_apply] using
       ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => E) Z empty).contDiff.contDiffAt.comp x hA)
   | succ n ih =>
     let curryEquiv := continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) Z
@@ -79,14 +79,14 @@ theorem properPartProfile_contDiff {B : E → Z} {n r : ℕ}
   apply ContDiffAt.sum
   intro c _
   by_cases h : 2 ≤ c.length
-  · simp only [dif_pos h]
+  · simp only [dite_eq_left h]
     have hDiff := hB.iteratedFDeriv_right
       (show (r : WithTop ENat) + c.length ≤ ((r + n : ℕ) : WithTop ENat) by
         exact_mod_cast Nat.add_le_add_left c.length_le r)
     have hBase (i : Fin n) : ContDiffAt ℝ (r : WithTop ENat) (fun P : Fin n → E => P i) J :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n => E) i).contDiff.contDiffAt
     exact smooth_evaluation (hDiff.contDiffAt.comp J (hBase _)) (fun _ => hBase _)
-  · simpa only [dif_neg h] using
+  · simpa only [dite_eq_right h] using
       (contDiffAt_const : ContDiffAt ℝ (r : WithTop ENat) (fun _ : Fin n → E => (0 : Z)) J)
 
 theorem properPartVariation_eq_profile (B : E → Z) (Y : ℝ × ℝ → E) (n : ℕ)
@@ -151,15 +151,17 @@ theorem normalSource_full_regularities
     unfold normalSource
     rw [properPartVariation_eq_profile]
   refine ⟨?_, ((hProfile'.comp_contDiffOn hJ).clm_apply hJs).add hFs, ?_⟩
-  · simpa only [he] using ((hProfile.of_le hrlt).comp_contDiffOn hJ).add hF
+  · rw [show normalSource B n Y F = fun p => properPartProfile B n (J p) + normalJet n F p from
+      funext he]
+    exact ((hProfile.of_le hrlt).comp_contDiffOn hJ).add hF
   · intro p hp
     have hJb : HasDerivAt (fun b => J (b, p.2)) (Js p) p.1 :=
       hasDerivAt_pi.mpr fun i => normalJet_hasDerivAt hD
         ((hY i (Nat.le_of_lt i.isLt)).of_le hle) hp
     have hProfileb := (hProfile.differentiable
       (by exact_mod_cast (Nat.succ_ne_zero r)) (J p)).hasFDerivAt.comp_hasDerivAt p.1 hJb
-    simpa only [he, Function.comp_def, normalSourceDerivative, J, Js] using
-      hProfileb.add (normalJet_hasDerivAt hD (hF.of_le hle) hp)
+    have hSum := hProfileb.add (normalJet_hasDerivAt hD (hF.of_le hle) hp)
+    simpa only [he, Function.comp_def, Pi.add_def, normalSourceDerivative, J, Js] using hSum
 
 
 /-- The backward characteristic, affine in its normal starting coordinate. -/
@@ -203,7 +205,7 @@ theorem weightedPullback_hasDerivAt_normal
     change HasDerivAt ((fun b => G (b, φ p.2)) ∘ fun b : ℝ => b * β p.2) _ p.1
     exact hGb.scomp p.1 ha
   have hWeighted := (hKb.clm_apply hPull).const_smul ((β p.2) ^ n)
-  simpa only [weightedPullback, smul_add, map_smul, smul_smul, pow_succ] using hWeighted
+  simpa only [weightedPullback, Pi.smul_def, smul_add, map_smul, smul_smul, pow_succ] using hWeighted
 
 /-- Take the exact normal derivative before full spatial differentiation.
 Both resulting kernels are full `C^r` using only the prescribed source
@@ -420,7 +422,7 @@ theorem weightedPullback_exponential_jet_bound
       calc
         _ ≤ (j : ℝ) * (u + 1) := by nlinarith
         _ ≤ _ := mul_le_mul_of_nonneg_left (Real.add_one_le_exp u) (by positivity)
-    rw [Real.exp_nat_mul, ← mul_pow]
+    rw [Real.exp_natCast_mul, ← mul_pow]
     exact pow_le_pow_left₀ (by positivity) hbase r
   have hw (i : ℕ) (hi : i ≤ r) :
       ‖iteratedFDeriv ℝ i (fun q : ℝ × ℝ => (β q.2)^j) p‖ ≤
@@ -433,7 +435,7 @@ theorem weightedPullback_exponential_jet_bound
   calc
     _ ≤ _ := weightedPullback_jet_bound hP hD hp hm hWreg hχreg hKreg hGreg hTrap hw hK hG hA hχ
     _ = _ := by
-      rw [mul_pow, ← Real.exp_nat_mul]
+      rw [mul_pow, ← Real.exp_natCast_mul]
       rw [show -((j : ℝ)*κ - (dW + dK + (r : ℝ)*(dχ + 1)))*u =
         ((dW - (j : ℝ)*κ + (r : ℝ))*u + dK*u) + (r : ℝ)*(dχ*u) by ring,
         Real.exp_add, Real.exp_add]
@@ -621,7 +623,9 @@ theorem normalSource_bounded_full_jets [ProperSpace E]
     (hProfile'.comp contDiff_fst).clm_apply contDiff_snd
   refine ⟨?_, boundedFullJet_add hD (boundedFullJet_comp hD (boundedFullJet_prod hD hJ hJs) hQ) hFs⟩
   have h := boundedFullJet_add hD (boundedFullJet_comp hD hJ (hProfile.of_le hrlt)) hF
-  simpa only [he, Function.comp_def, Pi.add_apply] using h
+  rw [show normalSource B n Y F = fun i => properPartProfile B n (J i) + normalJet n F i from
+    funext he]
+  exact h
 
 
 @[simp] theorem normalJet_zero (Y : ℝ × ℝ → E) : normalJet 0 Y = Y := by

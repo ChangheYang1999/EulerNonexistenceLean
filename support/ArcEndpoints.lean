@@ -121,9 +121,12 @@ theorem boundary_radius_derivative_ne_zero {q : Scalar} {g : ℝ → Plane} {L z
   exact hv (derivative_pair_common_kernel hdet hqv (hρeq.trans hzero))
 
 
-private theorem disk_interior_isOpen (L : ℝ) : IsOpen (areaHalfDiskInterior L) :=
-  (isOpen_lt continuous_const continuous_fst).inter
-    (isOpen_lt (by unfold diskRadiusSq; fun_prop : Continuous diskRadiusSq) continuous_const)
+private theorem disk_interior_isOpen (L : ℝ) : IsOpen (areaHalfDiskInterior L) := by
+  have h : areaHalfDiskInterior L =
+      {p : Plane | 0 < p.1} ∩ {p : Plane | 2 * p.1 + p.2 ^ 2 < L ^ 2} := rfl
+  rw [h]
+  exact (isOpen_lt continuous_const continuous_fst).inter
+    (isOpen_lt (by fun_prop : Continuous fun p : Plane => 2 * p.1 + p.2 ^ 2) continuous_const)
 
 private theorem endpoint_germ_not_interior {U a : Scalar} {L c l r t : ℝ} {p₀ : Plane}
     {g : ℝ → Plane}
@@ -208,7 +211,7 @@ theorem smoothLevelArc_of_global_coordinate
   let Γ : ℝ → Plane := Function.extend (Subtype.val : J → ℝ) Γ₀ (fun _ ↦ p₀)
   have hΓ (s : J) : Γ s = Γ₀ s := Subtype.val_injective.extend_apply _ _ _
   have hΓC : ContinuousOn Γ J :=
-    continuousOn_iff_continuous_restrict.mpr ((continuous_subtype_val.comp e.symm.continuous).congr
+    continuousOn_iff_continuous_domRestrict.mpr ((continuous_subtypeVal.comp e.symm.continuous).congr
       fun s ↦ (hΓ s).symm)
   have hΓK (s : ℝ) (hs : s ∈ J) : Γ s ∈ K := by
     rw [show Γ s = Γ₀ ⟨s, hs⟩ from hΓ ⟨s, hs⟩]
@@ -375,7 +378,7 @@ theorem factor_determinant_up_to_curved_boundary
       ((hB₂ x hxd hx.1).differentiableAt (by simp)) hxr ht (hdiv x hx)
     dsimp [F, a]
     linarith only [hd]
-  haveI : (𝓝[D] p).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (off_axis_closure_disk_interior hp hs)
+  have : (𝓝[D] p).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (off_axis_closure_disk_interior hp hs)
   have hEq' : (fun _ : Plane ↦ (3 / 2 : ℝ)) =ᶠ[𝓝[D] p] F :=
     Filter.Eventually.mono hEq (fun _ hx ↦ hx.symm)
   have hT : Tendsto F (𝓝[D] p) (𝓝 (3 / 2)) := tendsto_const_nhds.congr' hEq'

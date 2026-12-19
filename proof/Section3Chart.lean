@@ -210,7 +210,7 @@ lemma nonisolated_linearization {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegular
     let e₁ : Plane := (1, 0)
     let e₂ : Plane := (0, 1)
     have ha1 : (M e₁).1 + (M e₂).2 = 3 / 2 := by
-      simpa [M, e₁, e₂, Flow.divergence] using hDiv
+      simpa [M, e₁, e₂, Flow.divergence, Flow.xBasis, Flow.zBasis] using hDiv
     have ha2 : (M e₁).1 * (M e₂).2 - (M e₁).2 * (M e₂).1 = 0 := hDet
     have hMe₁ : ∀ u : Plane, M u = u.1 • M e₁ + u.2 • M e₂ := fun u => by
       have hu : u = u.1 • e₁ + u.2 • e₂ := by ext <;> simp [e₁, e₂]
@@ -223,7 +223,7 @@ lemma nonisolated_linearization {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegular
     · simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
       linear_combination (w.1 * (M e₁).2 + w.2 * (M e₂).2) * ha1 - w.2 * ha2
   have hDiv_sum : (fderiv ℝ G x (1, 0)).1 + (fderiv ℝ G x (0, 1)).2 = 3 / 2 := by
-    simpa [Flow.divergence] using hDiv
+    simpa [Flow.divergence, Flow.xBasis, Flow.zBasis] using hDiv
   obtain ⟨c₀, v₀, hc₀_ne, hv₀_ne, hc₀, hv₀, _⟩ :=
     stationary_center_and_expanding_directions hG1 hAcc (by norm_num) hDiv_sum
   have hdet_cv : det2 v₀ c₀ ≠ 0 :=
@@ -325,9 +325,9 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
     if (fderiv ℝ G e v₀).1 ≠ 0 then fun p => (G p).1 else fun p => (G p).2
   have hg_cd : ContDiffOn ℝ ∞ g (U_open ∩ areaHalfDiskInterior L) := by
     by_cases h1 : (fderiv ℝ G e v₀).1 ≠ 0
-    · simp only [g, if_pos h1]
+    · simp only [g, ite_eq_left h1]
       exact contDiffOn_fst.comp hG_cd (mapsTo_univ _ _)
-    · simp only [g, if_neg h1]
+    · simp only [g, ite_eq_right h1]
       exact contDiffOn_snd.comp hG_cd (mapsTo_univ _ _)
   have hg_fderiv_v₀ : fderiv ℝ g e v₀ ≠ 0 := by
     have hGe_diff : DifferentiableAt ℝ G e :=
@@ -336,7 +336,7 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
     · have hfd : HasFDerivAt (fun p => (G p).1)
           ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (fderiv ℝ G e)) e :=
         (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp e hGe_diff.hasFDerivAt
-      have hg_eq : g = fun p => (G p).1 := by funext p; dsimp only [g]; rw [if_pos h1]
+      have hg_eq : g = fun p => (G p).1 := by funext p; dsimp only [g]; rw [ite_eq_left h1]
       rw [hg_eq, hfd.fderiv]
       exact h1
     · have h2 : (fderiv ℝ G e v₀).2 ≠ 0 := fun h2' =>
@@ -344,7 +344,7 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
       have hfd : HasFDerivAt (fun p => (G p).2)
           ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (fderiv ℝ G e)) e :=
         (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp e hGe_diff.hasFDerivAt
-      have hg_eq : g = fun p => (G p).2 := by funext p; dsimp only [g]; rw [if_neg h1]
+      have hg_eq : g = fun p => (G p).2 := by funext p; dsimp only [g]; rw [ite_eq_right h1]
       rw [hg_eq, hfd.fderiv]
       exact h2
   have hg_ne_zero : fderiv ℝ g e ≠ 0 := fun h0 => by
@@ -362,25 +362,25 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
     rfl
   have he_g0 : g e = 0 := by
     by_cases h1 : (fderiv ℝ G e v₀).1 ≠ 0
-    · dsimp only [g]; rw [if_pos h1]; exact congrArg Prod.fst heK.1
-    · dsimp only [g]; rw [if_neg h1]; exact congrArg Prod.snd heK.1
+    · dsimp only [g]; rw [ite_eq_left h1]; exact congrArg Prod.fst heK.1
+    · dsimp only [g]; rw [ite_eq_right h1]; exact congrArg Prod.snd heK.1
   let Φ : Plane → Plane :=
     if fderiv ℝ g e (1, 0) ≠ 0 then fun p => (g p, p.2 - e.2) else fun p => (g p, p.1 - e.1)
   have hΦ_e : Φ e = (0, 0) := by
     by_cases hx : fderiv ℝ g e (1, 0) ≠ 0
-    · simp only [Φ, if_pos hx, he_g0, sub_self]
-    · simp only [Φ, if_neg hx, he_g0, sub_self]
+    · simp only [Φ, ite_eq_left hx, he_g0, sub_self]
+    · simp only [Φ, ite_eq_right hx, he_g0, sub_self]
   have hΦ_cd : ContDiffOn ℝ ∞ Φ (U_open ∩ areaHalfDiskInterior L) := by
     by_cases hx : fderiv ℝ g e (1, 0) ≠ 0
-    · simp only [Φ, if_pos hx]
+    · simp only [Φ, ite_eq_left hx]
       exact hg_cd.prodMk ((contDiffOn_snd.sub contDiffOn_const).mono (subset_univ _))
-    · simp only [Φ, if_neg hx]
+    · simp only [Φ, ite_eq_right hx]
       exact hg_cd.prodMk ((contDiffOn_fst.sub contDiffOn_const).mono (subset_univ _))
   have hΦ_fderiv_det : det2 (fderiv ℝ Φ e (1, 0)) (fderiv ℝ Φ e (0, 1)) ≠ 0 := by
     have hg_at : DifferentiableAt ℝ g e :=
       ((hg_cd.contDiffAt (hUD_open.mem_nhds heUD)).differentiableAt (by simp))
     by_cases hx : fderiv ℝ g e (1, 0) ≠ 0
-    · have hΦ_eq : Φ = fun p => (g p, p.2 - e.2) := by funext p; dsimp only [Φ]; rw [if_pos hx]
+    · have hΦ_eq : Φ = fun p => (g p, p.2 - e.2) := by funext p; dsimp only [Φ]; rw [ite_eq_left hx]
       have hfd : HasFDerivAt Φ
           ((fderiv ℝ g e).prod (ContinuousLinearMap.snd ℝ ℝ ℝ)) e := by
         rw [hΦ_eq]
@@ -389,7 +389,7 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
       rw [hfd.fderiv]
       simpa [det2] using hx
     · have hy : fderiv ℝ g e (0, 1) ≠ 0 := hg_basis.resolve_left hx
-      have hΦ_eq : Φ = fun p => (g p, p.1 - e.1) := by funext p; dsimp only [Φ]; rw [if_neg hx]
+      have hΦ_eq : Φ = fun p => (g p, p.1 - e.1) := by funext p; dsimp only [Φ]; rw [ite_eq_right hx]
       have hfd : HasFDerivAt Φ
           ((fderiv ℝ g e).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)) e := by
         rw [hΦ_eq]
@@ -475,12 +475,12 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
       obtain ⟨p, hpV, hpS⟩ := (mem_closure_iff_nhds.mp hK.2) V_p (hV_open.mem_nhds hqs_Vp)
       have hp_g0 : g p = 0 := by
         by_cases h1 : (fderiv ℝ G e v₀).1 ≠ 0
-        · dsimp only [g]; rw [if_pos h1]; exact congrArg Prod.fst hpS.1
-        · dsimp only [g]; rw [if_neg h1]; exact congrArg Prod.snd hpS.1
+        · dsimp only [g]; rw [ite_eq_left h1]; exact congrArg Prod.fst hpS.1
+        · dsimp only [g]; rw [ite_eq_right h1]; exact congrArg Prod.snd hpS.1
       have hΦp_1 : (Φ p).1 = 0 := by
         by_cases hx : fderiv ℝ g e (1, 0) ≠ 0
-        · dsimp only [Φ]; rw [if_pos hx]; exact hp_g0
-        · dsimp only [Φ]; rw [if_neg hx]; exact hp_g0
+        · dsimp only [Φ]; rw [ite_eq_left hx]; exact hp_g0
+        · dsimp only [Φ]; rw [ite_eq_right hx]; exact hp_g0
       let s_p := (Φ p).2
       have hΦp_eq : Φ p = (0, s_p) := by ext <;> [exact hΦp_1; rfl]
       have hq_sp : q s_p = p := by
@@ -589,8 +589,8 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
     · intro hgp0
       have hΦp1 : (Φ p).1 = 0 := by
         by_cases hx : fderiv ℝ g e (1, 0) ≠ 0
-        · dsimp only [Φ]; rw [if_pos hx]; exact hgp0
-        · dsimp only [Φ]; rw [if_neg hx]; exact hgp0
+        · dsimp only [Φ]; rw [ite_eq_left hx]; exact hgp0
+        · dsimp only [Φ]; rw [ite_eq_right hx]; exact hgp0
       refine ⟨s_coord p, hp.2.2, ?_⟩
       have hΦp_eq : Φ p = (0, s_coord p) := by ext <;> [exact hΦp1; rfl]
       change Φ_inv (0, s_coord p) = p
@@ -600,8 +600,8 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
       have hEq := hΦ_right ((0 : ℝ), s) (hq_maps r_t le_rfl (hI₀_sub hs))
       have h1 : (Φ (q s)).1 = 0 := congrArg Prod.fst hEq
       by_cases hx : fderiv ℝ g e (1, 0) ≠ 0
-      · dsimp only [Φ] at h1; rw [if_pos hx] at h1; exact h1
-      · dsimp only [Φ] at h1; rw [if_neg hx] at h1; exact h1
+      · dsimp only [Φ] at h1; rw [ite_eq_left hx] at h1; exact h1
+      · dsimp only [Φ] at h1; rw [ite_eq_right hx] at h1; exact h1
   have hS_rel_closed : closure S ∩ I₀ = S := by
     refine Subset.antisymm ?_ (subset_inter subset_closure (fun _ h => h.1))
     rintro s ⟨hs_cl, hsI₀⟩
@@ -629,8 +629,8 @@ theorem section31_local_geometry {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegula
     hg_zero_iff,
     fun p _ hp0 => by
       by_cases h1 : (fderiv ℝ G e v₀).1 ≠ 0
-      · dsimp only [g]; rw [if_pos h1]; exact congrArg Prod.fst hp0
-      · dsimp only [g]; rw [if_neg h1]; exact congrArg Prod.snd hp0,
+      · dsimp only [g]; rw [ite_eq_left h1]; exact congrArg Prod.fst hp0
+      · dsimp only [g]; rw [ite_eq_right h1]; exact congrArg Prod.snd hp0,
     ⟨⟨neg_lt_zero.mpr hδ₀_pos, hδ₀_pos⟩, by
       change NonisolatedStationary G (Φ_inv ((0 : ℝ), (0 : ℝ)))
       rw [hΦ_inv0]
@@ -680,7 +680,7 @@ lemma iteratedDeriv_id_smul_deriv {n : ℕ} {f : ℝ → Plane} {U : Set ℝ}
       filter_upwards [hU.mem_nhds hb] with τ hτ
       exact ih (hf.of_le (by exact_mod_cast Nat.le_succ (n + 1))) hτ
     have hf_nat : ContDiffOn ℝ ((n + 2 : ℕ)) f U := by
-      simpa [Nat.cast_add] using hf
+      simpa [Nat.cast_add, add_assoc, one_add_one_eq_two] using hf
     have h1_cd : ContDiffAt ℝ 1 (iteratedDeriv (n + 1) f) b := by
       have hOn : ContDiffOn ℝ (1 : ℕ) (iteratedDeriv (n + 1) f) U :=
         contDiffOn_iteratedDeriv_of_isOpen hU hf_nat
@@ -691,8 +691,9 @@ lemma iteratedDeriv_id_smul_deriv {n : ℕ} {f : ℝ → Plane} {U : Set ℝ}
       exact hOn.contDiffAt (hU.mem_nhds hb)
     have hd1 : HasDerivAt (fun τ => τ • iteratedDeriv (n + 1) f τ)
         (1 • iteratedDeriv (n + 1) f b + b • deriv (iteratedDeriv (n + 1) f) b) b := by
-      have hProd := (hasDerivAt_id b).smul (h1_cd.differentiableAt (by decide)).hasDerivAt
-      simpa [add_comm] using hProd
+      have hProd := (hasDerivAt_id' b).smul (h1_cd.differentiableAt (by decide)).hasDerivAt
+      exact (hProd.congr_of_eventuallyEq (Eventually.of_forall fun _ => rfl)).congr_deriv
+        (by simp [add_comm])
     have hd0 : HasDerivAt (fun τ => (n : ℝ) • iteratedDeriv n f τ)
         ((n : ℝ) • deriv (iteratedDeriv n f) b) b :=
       (h0_cd.differentiableAt (by decide)).hasDerivAt.const_smul (n : ℝ)
@@ -874,7 +875,7 @@ theorem lemma12_transverse_fibers {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegul
       have hX0 : HasDerivAt (fun b => X (b, s)) (deriv (fun b => X (b, s)) 0) (0 * b₀) := by
         simpa using (hL_cd.differentiableAt (by decide)).hasDerivAt
       have hC := HasDerivAt.scomp (0 : ℝ) hX0 hM
-      simpa using hC
+      simpa [Function.comp_def] using hC
     have hR_eq : (fun t => X (t * b₀, s)) =ᶠ[𝓝 0]
         fun t => geom.q s + (t * b₀) • geom.v s + sol.w (geom.q s) (b₀ • geom.v s) t := by
       filter_upwards [Icc_mem_nhds (by norm_num : (-1 : ℝ) < 0) (by norm_num : (0 : ℝ) < 1)] with t ht
@@ -934,7 +935,7 @@ theorem lemma12_transverse_fibers {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegul
   have hJ_pos_nhds : {p ∈ Q₁ | 0 < J p} ∈ 𝓝 ((0 : ℝ), (0 : ℝ)) := by
     have hAt := hJ_cont.continuousAt (hQ₁_open.mem_nhds h00_Q₁)
     exact Filter.inter_mem (hQ₁_open.mem_nhds h00_Q₁)
-      (hAt.preimage_mem_nhds (isOpen_Ioi.mem_nhds (by dsimp [J]; rw [hJ00]; norm_num)))
+      (hAt.preimage_mem_nhds ((isOpen_Ioi (a := (0 : ℝ))).mem_nhds (by dsimp [J]; rw [hJ00]; norm_num)))
   have hX_cont0 : ContinuousAt X ((0 : ℝ), (0 : ℝ)) :=
     hX_cd1.continuousOn.continuousAt (hQ₁_open.mem_nhds h00_Q₁)
   have hX_Uq : X ⁻¹' geom.U_q ∈ 𝓝 ((0 : ℝ), (0 : ℝ)) := by
@@ -1099,11 +1100,13 @@ theorem lemma12_transverse_fibers {Ψ : Scalar} {L : ℝ} (hΨ : SmoothAxisRegul
           simpa using (hasDerivAt_id (1 : ℝ)).mul_const p.1
         have hXp : HasDerivAt (fun b => X (b, p.2)) (deriv (fun b => X (b, p.2)) p.1) (1 * p.1) := by
           simpa using (hX_cd_line.differentiableAt (by decide)).hasDerivAt
-        exact (HasDerivAt.scomp (1 : ℝ) hXp hMul).hasDerivWithinAt
+        have hC := HasDerivAt.scomp (g₁ := fun b => X (b, p.2)) (h := fun τ => τ * p.1) (1 : ℝ) hXp hMul
+        exact (hC.hasDerivWithinAt).congr (fun _ _ => rfl) rfl
       have hX_line_deriv' := hX_line_deriv.congr (fun τ hτ => (hX_transfer p hpQ₁ τ hτ).symm)
         (hX_transfer p hpQ₁ 1 one_mem_I1Set).symm
-      have hX_line_deriv'' : HasDerivWithinAt W (p.1 • deriv (fun b => X (b, p.2)) p.1) I1Set 1 := by
-        simpa only [W, mul_smul] using hX_line_deriv'
+      have hX_line_deriv'' : HasDerivWithinAt W (p.1 • deriv (fun b => X (b, p.2)) p.1) I1Set 1 :=
+        hX_line_deriv'.congr (fun τ _ => by dsimp only [W]; rw [mul_smul])
+          (by dsimp only [W]; rw [mul_smul])
       have hud : UniqueDiffWithinAt ℝ I1Set 1 :=
         (uniqueDiffOn_Icc (by norm_num : (-1 : ℝ) < 1)) 1 one_mem_I1Set
       have hDeriv_eq : deriv W 1 = p.1 • deriv (fun b => X (b, p.2)) p.1 := by

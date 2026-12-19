@@ -249,9 +249,11 @@ theorem flat_dirichlet_inset_hessian :
           ((integrable_rectangle hGradCont).const_mul (2*K/δ^2)))
         (Eventually.of_forall hPoint)
     _ = _ := by
-      rw [integral_add ((integrable_rectangle (hLapCont.pow 2)).const_mul 2)
-        ((integrable_rectangle hGradCont).const_mul (2*K/δ^2)),
-        integral_const_mul,integral_const_mul]
+      have hL : IntegrableOn (fun p => 2 * cartesianLaplacian u p ^ 2) (Icc a b) :=
+        (integrable_rectangle (hLapCont.pow 2)).const_mul 2
+      have hG : IntegrableOn (fun p => (2 * K / δ ^ 2) * (first u p ^ 2 + second u p ^ 2)) (Icc a b) :=
+        (integrable_rectangle hGradCont).const_mul (2 * K / δ ^ 2)
+      rw [integral_add hL hG, integral_const_mul, integral_const_mul]
 
 end
 

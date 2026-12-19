@@ -33,14 +33,14 @@ private theorem real_trajectory_scaled_solution {B : E → E} {y : ℝ → E} {x
     (hB : ContinuousOn (B ∘ y) (uIcc 0 τ)) :
     let w : Paths E := ⟨fun s => y (τ * (s : ℝ)),
       ((show ContinuousOn y (uIcc 0 τ) from fun t ht => (hDeriv t ht).continuousAt.continuousWithinAt).comp_continuous
-        (continuous_const.mul continuous_subtype_val) (scaled_real_mem_uIcc τ))⟩
+        (continuous_const.mul continuous_subtypeVal) (scaled_real_mem_uIcc τ))⟩
     IsScaledSolution B (τ : ℂ) x w := by
   intro w t
   have hScale (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :
       HasDerivAt (fun u : ℝ => y (τ * u)) ((τ : ℂ) • B (y (τ * s))) s := by
     have hlin : HasDerivAt (fun s : ℝ => τ * s) τ s := by simpa using (hasDerivAt_id s).const_mul τ
     have hy := (hDeriv _ (scaled_real_mem_uIcc τ ⟨s,hs⟩)).scomp s hlin
-    simpa only [Function.comp_apply, Complex.coe_smul] using hy
+    simpa only [Function.comp_def, Complex.coe_smul] using hy
   have hS : ContinuousOn (fun s : ℝ => (τ : ℂ) • B (y (τ * s))) (Icc (0 : ℝ) 1) :=
     (hB.comp (continuous_const.mul continuous_id).continuousOn
       (fun s hs => scaled_real_mem_uIcc τ ⟨s,hs⟩)).const_smul (τ : ℂ)
@@ -90,7 +90,7 @@ theorem local_joint_holomorphic_flow_matches_real {B : E → E} {x₀ : E} (hB :
     (show ContinuousOn B (ball x₀ r₁) from fun t ht => (hs ht).continuousAt.continuousWithinAt).comp
       hY (fun t ht => (hBound t ht).trans_le (min_le_right _ _))
   let w : Paths E := ⟨fun s => y (p.1 * (s : ℝ)),
-    hY.comp_continuous (continuous_const.mul continuous_subtype_val) (scaled_real_mem_uIcc p.1)⟩
+    hY.comp_continuous (continuous_const.mul continuous_subtypeVal) (scaled_real_mem_uIcc p.1)⟩
   have hw : IsScaledSolution B (p.1 : ℂ) p.2 w :=
     real_trajectory_scaled_solution hy₀ hDeriv hBCont
   have hDist : dist w (ContinuousMap.const UnitTime x₀) < r₀ := by

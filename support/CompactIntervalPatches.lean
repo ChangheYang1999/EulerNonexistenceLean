@@ -66,14 +66,14 @@ theorem trim_open_interval_chart {I : Set ℝ} (hI : Convex ℝ I) (hNon : I.Non
   obtain ⟨a,b,hab,ha,hb,V,hV,hsV,hSub⟩ := trim_convex_interval hNon hs
   have hIcc : Icc a b ⊆ I := hI.ordConnected.out ha hb
   have hIoo : Ioo a b ⊆ I := Ioo_subset_Icc_self.trans hIcc
-  have hC : ContinuousOn γ I := continuousOn_iff_continuous_restrict.mpr
+  have hC : ContinuousOn γ I := continuousOn_iff_continuous_domRestrict.mpr
     hChart.isEmbedding.continuous
   have hInj : InjOn γ I := by
     intro t ht u hu he
     exact congrArg Subtype.val (hChart.injective (show γ (⟨t,ht⟩ : I).1 = γ (⟨u,hu⟩ : I).1 from he))
   have hOpen (J : Set ℝ) (hJ : IsOpen J) : IsOpen (γ '' (I ∩ J)) := by
     rw [← image_subtype_preimage]
-    exact hChart.isOpenMap _ (hJ.preimage continuous_subtype_val)
+    exact hChart.isOpenMap _ (hJ.preimage continuous_subtypeVal)
   have hOpenArc : IsOpen (γ '' Ioo a b) := by
     rw [← inter_eq_right.mpr hIoo]
     exact hOpen _ isOpen_Ioo

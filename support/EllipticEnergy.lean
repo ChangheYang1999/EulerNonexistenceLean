@@ -204,10 +204,14 @@ theorem rectangle_elliptic_energy {u v : Scalar} (hu : ContDiff ℝ 2 u)
   have hgradI := rect_mono (continuous_const.mul hgrad)
     ((hdiag.sub hcrossterm).add (continuous_const.mul hmass)) hpoint
   change (∫ p in Icc a b, c * gradientSquares u v p) ≤
-    (∫ p in Icc a b, diagonalSquares u v p - 4 * (u p * second v p) + (4 / m) * u p ^ 2) at hgradI
-  rw [integral_const_mul, integral_add (rect_integrable (hdiag.sub hcrossterm))
-    ((rect_integrable hmass).const_mul (4 / m)),
-    integral_sub (rect_integrable hdiag) (rect_integrable hcrossterm),
+    (∫ p in Icc a b, (diagonalSquares u v p - 4 * (u p * second v p)) + (4 / m) * u p ^ 2) at hgradI
+  rw [integral_const_mul,
+    integral_add (f := fun p => diagonalSquares u v p - 4 * (u p * second v p))
+      (g := fun p => (4 / m) * u p ^ 2)
+      (rect_integrable (hdiag.sub hcrossterm))
+      ((rect_integrable hmass).const_mul (4 / m)),
+    integral_sub (f := diagonalSquares u v) (g := fun p => 4 * (u p * second v p))
+      (rect_integrable hdiag) (rect_integrable hcrossterm),
     integral_const_mul, integral_const_mul] at hgradI
   have hupper (p : Plane) (hp : p ∈ Icc a b) :
       weightedSquares u v p ≤ max (2 * b.1) 1 * operatorSquares u v p := by

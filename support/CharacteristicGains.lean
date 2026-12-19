@@ -48,7 +48,8 @@ private theorem H3Squares_continuousOn {l r : Plane} {u v : Scalar}
   apply ContinuousOn.add
   · intro p hp
     exact (((hu p hp).continuousAt.pow 2).add ((hv p hp).continuousAt.pow 2)).continuousWithinAt
-  · exact continuousOn_finset_sum _ fun J _ p hp =>
+  · exact continuousOn_finsetSum Finset.univ
+      (f := fun J p => gradientSquares (jet J u) (jet J v) p) fun J _ p hp =>
       (continuousAt_gradientSquares (jet_smooth_one J (hu p hp))
         (jet_smooth_one J (hv p hp))).continuousWithinAt
 
@@ -75,7 +76,8 @@ theorem eLpNorm_sqrt_H3_eq {l r : Plane} {u v : Scalar}
     refine (memLp_two_iff_integrable_sq
       ((Real.continuous_sqrt.comp_continuousOn hcont).aestronglyMeasurable measurableSet_Icc)).2 ?_
     change Integrable (fun p => f p ^ 2) (volume.restrict (Icc l r))
-    simpa only [hsq] using hcont.integrableOn_compact (μ := volume) isCompact_Icc
+    exact (hcont.integrableOn_compact (μ := volume) isCompact_Icc).congr_fun
+      (fun p _ => (hsq p).symm) measurableSet_Icc
   have hnorm_sq : ‖hf.toLp f‖ ^ 2 = ∫ p in Icc l r, H3Squares u v p := by
     rw [← real_inner_self_eq_norm_sq, L2.inner_def]
     apply integral_congr_ae
@@ -169,9 +171,9 @@ theorem rawNormal_eq_zero_of_M_zero {b₀ left right σ σ₀ : ℝ} {u v : Scal
     have := hσ.1
     positivity
   have hnorm : eLpNorm e 2 (volume.restrict U) = 0 :=
-    (mul_eq_zero.mp (le_antisymm h (zero_le _))).resolve_left (by simpa using hw.not_ge)
+    (mul_eq_zero.mp (le_antisymm h (zero_le))).resolve_left (by simpa using hw.not_ge)
   have hEq : EqOn e 0 U := Measure.eqOn_open_of_ae_eq
-    ((eLpNorm_eq_zero_iff (hc.aestronglyMeasurable hOpen.measurableSet) (by norm_num)).mp hnorm)
+    ((eLpNorm_eq_zero_iff (by norm_num)).mp hnorm)
     hOpen hc continuousOn_const
   intro p hp
   have hsq : H3Squares (rawNormal n u) (rawNormal n v) p = 0 := by
@@ -260,7 +262,7 @@ theorem H2_normalJet_uniform_bound {l r : Plane} {σ σ₀ : ℝ} {f : Scalar} {
   have hmono : H2 (lowerInset l σ) (upperInset r σ) w ≤ H2 l r w := by
     apply Real.sqrt_le_sqrt
     apply setIntegral_mono_set
-    · exact integrable_finset_sum Finset.univ fun J _ =>
+    · exact integrable_finsetSum Finset.univ fun J _ =>
         ((hjet J).pow 2).integrableOn_compact isCompact_Icc
     · exact Eventually.of_forall fun p => Finset.sum_nonneg fun J _ => sq_nonneg (jet J w p)
     · exact Eventually.of_forall (slab_subset hσ.1.le)

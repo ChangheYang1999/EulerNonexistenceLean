@@ -75,7 +75,7 @@ theorem analytic_wall_flattening_for_actual_chart
   let R := hY.localInverse hYE (by norm_num : (2 : WithTop ℕ∞) ≠ 0)
   have hR : ContDiffAt ℝ 2 R (Y p) := hY.to_localInverse hYE (by norm_num)
   have hR₀ : R (Y p) = p := hY.localInverse_apply_image hYE (by norm_num)
-  have hStrict := hY.hasStrictFDerivAt' hYE (by norm_num : (2 : WithTop ℕ∞) ≠ 0)
+  have hStrict := hY.hasStrictFDerivAt hYE (by norm_num : (2 : WithTop ℕ∞) ≠ 0)
   have hRD : HasFDerivAt R (E.symm : Flow.End) (Y p) := hStrict.to_localInverse.hasFDerivAt
   let H := R ∘ X
   have hH : ContDiffAt ℝ 2 H p := (hX0.symm ▸ hR).comp p hXA.contDiffAt

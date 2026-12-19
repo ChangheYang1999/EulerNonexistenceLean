@@ -123,7 +123,7 @@ theorem actual_backward_directional_gain (ε D A : ℝ) (hε : ε < 3 / 4) (hD :
       (fun x : Plane => Real.exp (L u x.2) ^ n * w (P u x)) p‖ := by
     rw [← Real.norm_eq_abs]
     apply (ContinuousMultilinearMap.le_opNorm _ v).trans
-    exact (mul_le_mul_of_nonneg_left (Finset.prod_le_one (fun i _ => norm_nonneg (v i))
+    exact (mul_le_mul_of_nonneg_left (Finset.prod_le_one₀ (fun i _ => norm_nonneg (v i))
       (fun i _ => hv i)) (norm_nonneg _)).trans_eq (mul_one _)
   calc
     _ ≤ _ := hEval

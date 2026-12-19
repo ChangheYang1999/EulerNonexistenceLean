@@ -52,8 +52,8 @@ private theorem radial_hessian_diag {u a a₁ : Scalar}
       (lift a q • L + L q • innerSL ℝ (gradientVector a a₁ q)) q :=
     (lift_hasFDerivAt ha hA₁ q).mul L.hasFDerivAt
   rw [hessian_diag_as_eval_deriv hU,hEq,hP.fderiv]
-  change (lift a q • L + L q • innerSL ℝ (gradientVector a a₁ q)) v = _
-  simp only [ContinuousLinearMap.add_apply,ContinuousLinearMap.smul_apply,smul_eq_mul,hL,
+  change lift a q * L v + L q * innerSL ℝ (gradientVector a a₁ q) v = _
+  simp only [hL,
     v,WithLp.toLp_fst,lift,innerSL_apply_apply,gradientVector,WithLp.prod_inner_apply,
     real_inner_smul_left,inner_zero_right,add_zero,
     real_inner_self_eq_norm_sq]

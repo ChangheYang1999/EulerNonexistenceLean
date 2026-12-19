@@ -21,7 +21,7 @@ def areaFromRadial (p : Plane) : Plane := (p.1^2/2,p.2)
 
 theorem areaFromRadial_analyticAt (p : Plane) : AnalyticAt ℝ areaFromRadial p := by
   have h : AnalyticAt ℝ (fun q : Plane => q.1^2/2) p :=
-    (analyticAt_fst.pow 2).div analyticAt_const (by norm_num)
+    (analyticAt_fst.pow 2).div analyticAt_const (by exact two_ne_zero)
   exact h.prod analyticAt_snd
 
 theorem areaFromRadial_physical {p : Plane} (hp : 0 < p.1) :
@@ -80,7 +80,7 @@ theorem oriented_vacuum_wall_coordinate
   have hF₀ : F 0 = P (Y p₀) := by
     have H : (fun t : ℝ => ξ (F (t : ℂ))) =ᶠ[𝓝 0] (physical ∘ γ) := hAxis
     apply ξ.injective
-    simpa only [Complex.ofReal_zero, Function.comp_apply, ξ.apply_symm_apply] using H.eq_of_nhds
+    simpa only [P, γ, p₀, Complex.ofReal_zero, Function.comp_apply, ξ.apply_symm_apply] using H.eq_of_nhds
   have hE₀ : E (F 0) = 0 := hL.eq_of_nhds
   let B := hY.localInverse hA.hasFDerivAt (by norm_num : (2 : WithTop ℕ∞) ≠ 0)
   have hB : ContDiffAt ℝ 2 B (Y p₀) := hY.to_localInverse hA.hasFDerivAt (by norm_num)
@@ -193,7 +193,7 @@ theorem oriented_vacuum_wall_coordinate
       change 0 < ε*(S z).im
       rw [hSide',← mul_assoc,hε,one_mul]
       exact hz₀
-    simpa only [Function.comp_apply,ξ.symm_apply_apply] using hz hSign
+    simpa only [F', Function.comp_apply, ξ.symm_apply_apply] using hz hSign
 
 end
 

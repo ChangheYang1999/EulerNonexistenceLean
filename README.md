@@ -1,6 +1,6 @@
 # EulerNonexistence (Lean 4 Formalization)
 
-Machine-verified Lean 4 (`v4.29.0`) formalization of the **current proof** of nonexistence of critical self-similar axisymmetric Euler solutions with swirl.
+Machine-verified Lean 4 (`v4.37.0`) formalization of the **current proof** of nonexistence of critical self-similar axisymmetric Euler solutions with swirl.
 
 This repository contains **only** the current proof (`proof/`) and the minimal transitive set of analytic, elliptic, ODE, and topological support lemmas it imports (`support/`). All superseded proof modules (the old chamber/contour/center-manifold proof) have been removed.
 
@@ -8,10 +8,14 @@ This repository contains **only** the current proof (`proof/`) and the minimal t
 
 ```text
 .
-├── lean-toolchain      # Lean 4 v4.29.0
-├── lakefile.toml       # Lake build configuration (Support + NewProofMain)
-├── lake-manifest.json  # Pinned Mathlib4 commit
-├── check.sh            # Full build, sorry/axiom scan, and #print axioms audit
+├── lean-toolchain      # Lean 4 v4.37.0
+├── lakefile.toml       # Lake build configuration (Support + NewProofMain + Challenge)
+├── lake-manifest.json  # Pinned Mathlib4 v4.37.0 commit
+├── comparator.json     # Lean 4.37 built-in `lake comparator` configuration
+├── run_comparator.sh   # One-command wrapper for `lake comparator`
+├── check.sh            # Full build, sorry/axiom scan, #print axioms audit, and comparator
+├── challenge/          # Reference specification module for `lake comparator`
+│   └── Challenge.lean
 ├── proof/              # The 10 modules of the current proof
 │   ├── NewProofMain.lean
 │   ├── Section1Results.lean
@@ -23,7 +27,7 @@ This repository contains **only** the current proof (`proof/`) and the minimal t
 │   ├── AppendixADilation.lean
 │   ├── AppendixBSystem.lean
 │   └── AppendixBAnalytic.lean
-└── support/            # 180 minimal support modules (no old proof drivers)
+└── support/            # 181 minimal support modules (incl. Section1Defs.lean)
 ```
 
 ## Mapping to the Manuscript
@@ -59,8 +63,22 @@ theorem proposition5_half_disk_nonexistence : HalfDiskNonexistence :=
 ## Build & Verify
 
 ```bash
+# Build proof library (default target: NewProofMain)
 lake build
+
+# Run built-in Lean 4.37 comparator on the 8 headline theorems
+./run_comparator.sh
+# (On Linux with bubblewrap installed, this runs `lake comparator --config=comparator.json`
+#  inside the sandbox; on macOS it falls back to `--inadvisably-no-sandbox`.)
+
+# Full verification: lake build + sorry/admit/axiom scan + #print axioms + comparator
 ./check.sh
 ```
 
-Every exported result in `NewProofMain` depends only on the standard Lean axioms `[propext, Classical.choice, Quot.sound]`, with zero `sorry`, `admit`, or custom `axiom` declarations.
+`challenge/Challenge.lean` imports only the lightweight definition modules
+(`LocalHalfDiskProfiles` and `support/Section1Defs.lean`) and declares the 8 headline
+theorems with `sorry` as reference statements. `comparator.json` verifies that
+`NewProofMain` proves the exact same statements using only the standard Lean axioms
+`[propext, Classical.choice, Quot.sound]`.
+
+Every exported result in `NewProofMain` depends only on the standard Lean axioms `[propext, Classical.choice, Quot.sound]`, with zero `sorry`, `admit`, or custom `axiom` declarations in `proof/` or `support/`.

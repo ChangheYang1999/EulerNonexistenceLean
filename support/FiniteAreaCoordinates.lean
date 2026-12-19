@@ -38,8 +38,8 @@ theorem finite_germ_extension {E V : Type} [NormedAddCommGroup E] [NormedSpace �
       filter_upwards [hχn] with x hx
       have hx₀ : χ x = 0 := image_eq_zero_of_notMem_tsupport hx
       simp [g,η,hx₀,Real.smoothTransition.zero_of_nonpos]
-  · have hNear : ∀ᶠ q in 𝓝 p, (3/4 : ℝ) < χ q :=
-      hχ.continuous.continuousAt (Ioi_mem_nhds (by rw [hχp]; norm_num))
+  · have hNear : ∀ᶠ q in 𝓝 p, (3/4 : ℝ) < χ q := by
+      exact (isOpen_lt continuous_const hχ.continuous).mem_nhds (by dsimp; rw [hχp]; norm_num)
     filter_upwards [hNear] with q hq
     have hArg : 1 ≤ 4*χ q-2 := by linarith
     simp [g,η,Real.smoothTransition.one_of_one_le hArg]
@@ -48,7 +48,7 @@ private abbrev UnitI := Icc (0 : ℝ) 1
 
 private def radialSegmentValue (p : Plane) : C(UnitI,Plane) :=
   ⟨fun s => (s.1*p.1,p.2),
-    (continuous_subtype_val.mul continuous_const).prodMk continuous_const⟩
+    (continuous_subtypeVal.mul continuous_const).prodMk continuous_const⟩
 
 private noncomputable def radialSegment : Plane →L[ℝ] C(UnitI,Plane) :=
   (show Plane →ₗ[ℝ] C(UnitI,Plane) from {

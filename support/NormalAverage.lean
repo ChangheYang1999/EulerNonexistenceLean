@@ -49,15 +49,15 @@ theorem normalMean_memLp_bound {b₀ left right σ : ℝ}
     exact ⟨⟨by linarith [(abs_le.mp hd).1], p.2.1.2⟩,⟨(abs_le.mp hd).2,p.2.2.2⟩⟩
   have hF : Continuous (fun p : T × K => F (p.1, p.2)) := by
     have hMap : Continuous (fun p : T × K => ((p.1 : ℝ) * p.2.val.1, p.2.val.2)) :=
-      (((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_snd))).prodMk
-        (continuous_snd.comp (continuous_subtype_val.comp continuous_snd)))
-    exact ((continuous_subtype_val.comp continuous_fst).pow n).mul
+      (((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))).prodMk
+        (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)))
+    exact ((continuous_subtypeVal.comp continuous_fst).pow n).mul
       (hCont.comp_continuous hMap fun p => hD p.1 p.2)
   obtain ⟨G, hG, hRep⟩ := continuous_L2_representative_of_joint_continuity_on_compact
     hK hKne hμ (F := fun p : T × Plane => F (p.1,p.2)) hF
   let e : T → ℝ := Subtype.val
-  have he : MeasurableEmbedding e := MeasurableEmbedding.subtype_coe measurableSet_Icc
+  have he : MeasurableEmbedding e := MeasurableEmbedding.subtypeVal measurableSet_Icc
   obtain ⟨H, hH, hEq⟩ := he.exists_stronglyMeasurable_extend hG.stronglyMeasurable
     (fun _ => ⟨(0 : Lp ℝ 2 μ)⟩)
   have hRep' : ∀ᵐ θ ∂ν, (H θ : Plane → ℝ) =ᵐ[μ] fun p => F (θ,p) := by
@@ -81,7 +81,7 @@ theorem normalMean_memLp_bound {b₀ left right σ : ℝ}
   have hbound : ∀ᵐ θ ∂ν, ‖H θ‖ ≤ bound θ := by
     filter_upwards [hT, hRep'] with θ hθ hrep
     have hpow : ‖θ ^ n‖ₑ ≤ (1 : ℝ≥0∞) := by
-      rw [Real.enorm_eq_ofReal (pow_nonneg hθ.1.le n), ← ENNReal.ofReal_one]
+      rw [Real.eNorm_eq_ofReal (pow_nonneg hθ.1.le n), ← ENNReal.ofReal_one]
       exact ENNReal.ofReal_le_ofReal (pow_le_one₀ hθ.1.le hθ.2)
     have hd : eLpNorm (fun p : Plane => F (θ,p)) 2 μ ≤
         ENNReal.ofReal (Real.sqrt θ)⁻¹ * eLpNorm w 2 μ := by
@@ -98,7 +98,7 @@ theorem normalMean_memLp_bound {b₀ left right σ : ℝ}
   have hInt : Integrable H ν := hboundInt.mono' hH.aestronglyMeasurable hbound
   have hMeas : AEStronglyMeasurable F (ν.prod μ) := by
     let j : T × K → ℝ × Plane := Prod.map Subtype.val Subtype.val
-    have hj : MeasurableEmbedding j := he.prodMap (MeasurableEmbedding.subtype_coe hK.measurableSet)
+    have hj : MeasurableEmbedding j := he.prodMap (MeasurableEmbedding.subtypeVal hK.measurableSet)
     obtain ⟨f, hf, heq⟩ := hj.exists_stronglyMeasurable_extend hF.stronglyMeasurable (fun _ => ⟨(0 : ℝ)⟩)
     apply hf.aestronglyMeasurable.congr
     have hm : ∀ᵐ p ∂ν.prod μ, p ∈ T ×ˢ K := by
@@ -187,8 +187,10 @@ theorem normalMean_fderiv_components {b₀ left right σ : ℝ} (n : ℕ)
     (isCompact_Icc (a := (0 : ℝ)) (b := 1)) |>.bddAbove_image
       (continuous_norm.comp_continuousOn hF'c)
   have hctAt : ContinuousOn (F' p) J := by
-    exact hF'c.comp (continuous_const.prodMk continuous_id).continuousOn
-      (fun t ht => ⟨hU hp, ht⟩)
+    have hmap : Continuous (fun t : ℝ => dilation t p) := dilation_continuous.clm_apply continuous_const
+    have hmaps : MapsTo (fun t : ℝ => dilation t p) J K := fun t ht => hD t ht p (hU hp)
+    exact ((continuous_id.pow n).continuousOn).smul
+      ((hc.comp hmap.continuousOn hmaps).clm_comp dilation_continuous.continuousOn)
   have hJ : ∀ᵐ t ∂μ, t ∈ J := ae_restrict_mem measurableSet_Icc
   have hnhds : U ∈ 𝓝 p := hOpen.mem_nhds hp
   have hUniform (q : Plane) (hq : q ∈ K) (t : ℝ) (ht : t ∈ J) : ‖F' q t‖ ≤ M := by

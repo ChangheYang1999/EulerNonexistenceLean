@@ -143,12 +143,12 @@ theorem frontier_eq_trace_of_local_sides
   let F : Set J := (Subtype.val : J → X) ⁻¹' frontier A
   have hF : IsClopen F := by
     constructor
-    · exact isClosed_frontier.preimage continuous_subtype_val
+    · exact isClosed_frontier.preimage continuous_subtypeVal
     · rw [isOpen_iff_mem_nhds]
       intro v hv
       obtain ⟨side⟩ := hSide v v.2
       refine Filter.mem_of_superset
-        ((side.open_neighborhood.preimage continuous_subtype_val).mem_nhds side.mem_neighborhood) ?_
+        ((side.open_neighborhood.preimage continuous_subtypeVal).mem_nhds side.mem_neighborhood) ?_
       intro q hq
       exact frontier_contains_local_trace hJ side hv ⟨q.2, hq⟩
   have hSpace : PreconnectedSpace J := isPreconnected_iff_preconnectedSpace.mp hConn.isPreconnected

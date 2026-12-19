@@ -148,7 +148,7 @@ theorem commutator_majorant {M A Cc V : ℕ → ℝ} {K : ℝ}
   have hHi (i : ℕ) : positivePart V i ≤ H i := by
     by_cases hi : i = 0
     · simp [hi, H, envelope, positivePart]
-    · simpa only [positivePart, if_neg hi, hHpos i (by omega)] using hVhigh i (by omega)
+    · simpa only [positivePart, ite_eq_right hi, hHpos i (by omega)] using hVhigh i (by omega)
   have hpCc (i : ℕ) : 0 ≤ positivePart Cc i := by
     unfold positivePart
     split
@@ -157,13 +157,13 @@ theorem commutator_majorant {M A Cc V : ℕ → ℝ} {K : ℝ}
   have hloose (i : ℕ) : positivePart Cc i ≤ K * (H i + conv H H i) := by
     by_cases hi : i = 0
     · have h := mul_nonneg hK (add_nonneg (hH i) (conv_nonneg hH hH i))
-      simpa only [positivePart, if_pos hi] using h
+      simpa only [positivePart, ite_eq_left hi] using h
     · have h1 : 1 ≤ i := by omega
       have hiR : 1 ≤ (i : ℝ) := by exact_mod_cast h1
       have hdiv : M i / (i : ℝ) ≤ M i := by
         simpa using div_le_div_of_nonneg_left (hM i) (show (0 : ℝ) < 1 by norm_num) hiR
       have hcut : M i / (i : ℝ) ≤ H i := hdiv.trans (by rw [hHpos i h1]; exact le_add_of_nonneg_right (hA i))
-      simp only [positivePart, if_neg hi]
+      simp only [positivePart, ite_eq_right hi]
       exact (hCoef i h1).trans (mul_le_mul_of_nonneg_left (add_le_add hcut le_rfl) hK)
   have hConv : conv (positivePart Cc) (positivePart V) n ≤ K * (conv H H n + conv (conv H H) H n) := by
     calc
@@ -181,7 +181,7 @@ theorem commutator_majorant {M A Cc V : ℕ → ℝ} {K : ℝ}
         rfl
   have hTop : positivePart Cc n * V 0 ≤ V 0 * K * (M n / (n : ℝ) + conv H H n) := by
     have hne : n ≠ 0 := by omega
-    simp only [positivePart, if_neg hne]
+    simp only [positivePart, ite_eq_right hne]
     exact (mul_le_mul_of_nonneg_right (hCoef n hn) (hV 0)).trans_eq (by ring)
   rw [convolution_split]
   exact add_le_add hTop hConv
@@ -319,7 +319,7 @@ private theorem convolution_two_ends (U V : ℕ → ℝ) (n : ℕ) (hn : 1 ≤ n
     _ = U n * V 0 + conv (positivePart V) U n := by rw [convolution_comm U (positivePart V)]
     _ = _ := by
       rw [convolution_split (C := positivePart V) (V := U),
-        convolution_comm (positivePart V) (positivePart U), positivePart, if_neg hne]
+        convolution_comm (positivePart V) (positivePart U), positivePart, ite_eq_right hne]
       ring
 
 /-- Quantitative top-order versus positive-index decomposition for two coefficient factors. -/
@@ -340,14 +340,14 @@ theorem product_gain_model {U V M A : ℕ → ℝ} {L G : ℝ}
   have hpos (W : ℕ → ℝ) (hW : ∀ i, 1 ≤ i → W i ≤ G * (M i / (i : ℝ))) (i : ℕ) :
       positivePart W i ≤ G * H i := by
     by_cases hi : i = 0
-    · simpa only [positivePart, if_pos hi] using mul_nonneg hG (hH i)
+    · simpa only [positivePart, ite_eq_left hi] using mul_nonneg hG (hH i)
     have h1 : 1 ≤ i := by omega
     have h1R : 1 ≤ (i : ℝ) := by exact_mod_cast h1
     have hDiv : M i / (i : ℝ) ≤ M i := by
       simpa using div_le_div_of_nonneg_left (hM i) (show (0 : ℝ) < 1 by norm_num) h1R
     have hCut : M i / (i : ℝ) ≤ H i := hDiv.trans (by
-      simpa only [H, envelope, positivePart, if_neg hi] using le_add_of_nonneg_right (hA i))
-    simp only [positivePart, if_neg hi]
+      simpa only [H, envelope, positivePart, ite_eq_right hi] using le_add_of_nonneg_right (hA i))
+    simp only [positivePart, ite_eq_right hi]
     exact (hW i h1).trans (mul_le_mul_of_nonneg_left hCut hG)
   have hVpos : ∀ i, 0 ≤ positivePart V i := by
     intro i; unfold positivePart; split
@@ -440,12 +440,14 @@ theorem chart_coefficient_model {region : Set Plane} {N : Scalar → ℝ} {Aalg 
   rcases ij with ⟨i,j⟩
   cases i <;> cases j
   · refine ⟨hpos (some (true,true)), ?_⟩
-    simpa only [divRow, curlRow, chartFactor, neg_one_mul] using
-      hsingle (-1) (by norm_num) (some (true,false))
+    convert hsingle (-1) (by norm_num) (some (true,false)) using 3
+    funext p; simp only [curlRow, chartFactor]; ring
   · refine ⟨?_, hpos (some (false,false))⟩
-    simpa only [divRow, chartFactor, neg_one_mul] using hsingle (-1) (by norm_num) (some (false,true))
+    convert hsingle (-1) (by norm_num) (some (false,true)) using 3
+    funext p; simp only [divRow, chartFactor]; ring
   · refine ⟨?_, ?_⟩
-    · simpa only [divRow, chartFactor, neg_one_mul] using hsingle (-1) (by norm_num) (some (true,false))
+    · convert hsingle (-1) (by norm_num) (some (true,false)) using 3
+      funext p; simp only [divRow, chartFactor]; ring
     · convert hProd (-2) (by norm_num) (some (true,true)) using 3
       funext p
       simp only [curlRow, chartFactor]

@@ -178,7 +178,7 @@ theorem local_half_disk_nonexistence_from_half_disk
   obtain ⟨U', hU', hUg, _⟩ := exists_even_smooth_profile_extension hL.le hLR hU
   obtain ⟨omega', hOmega', hOmegag, _⟩ := exists_even_smooth_profile_extension hL.le hLR hOmega
   obtain ⟨ψ', hψ', hψg, _⟩ := exists_even_smooth_profile_extension hL.le hLR hψ
-  have hEq' := critical_equations_congr_germs
+  have hEq' := critical_equations_congr_germs (D := {p | 0 < p.1 ∧ radiusSquared p < L ^ 2})
     (fun p hp ↦ hUg p hp.2.le) (fun p hp ↦ hOmegag p hp.2.le) (fun p hp ↦ hψg p hp.2.le) hEq
   have hOut' := strictly_outward_congr_germs (fun p h ↦ hψg p h.le) hOut
   have hInterior := hDisk U' omega' ψ' hU' hOmega' hψ' L hL hEq' hOut'

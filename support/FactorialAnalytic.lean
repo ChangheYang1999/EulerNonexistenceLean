@@ -133,8 +133,10 @@ theorem analyticAt_of_factorial_bound {f : ℝ → ℝ} {s : Set ℝ} (hs : IsOp
     (hbound : ∀ (n : ℕ) (t : ℝ), t ∈ s → ‖iteratedDeriv n f t‖ ≤ B * C ^ n * n.factorial)
     {x : ℝ} (hx : x ∈ s) : AnalyticAt ℝ f x := by
   obtain ⟨d, hd, hsball⟩ := Metric.isOpen_iff.mp hs x hx
-  let r : ℝ≥0 := ⟨min d (1 / (4 * C)), by positivity⟩
-  have hr : 0 < r := lt_min hd (by positivity)
+  let r : ℝ≥0 := ⟨min d (1 / (4 * C)), le_min hd.le (by positivity)⟩
+  have hr : 0 < r := by
+    change (0 : ℝ) < min d (1 / (4 * C))
+    exact lt_min hd (by positivity)
   have hrle : (r : ℝ) ≤ d := min_le_left _ _
   have hCr : C * (r : ℝ) ≤ 1 / 4 := by
     calc

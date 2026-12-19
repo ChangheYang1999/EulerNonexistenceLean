@@ -236,7 +236,9 @@ theorem local_sides_at_curved_endpoint
   have he0 : e p = 0 := by rw [he]; simp
   let N := {x : Plane | 0 < x.1 ∧ (0 ≤ σ * (q (curvedBoundary L x.2) - c) ↔ x.2 ∈ uIcc z z')}
   have hN : N ∈ 𝓝 p := by
-    exact inter_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hAxis) hSide
+    have hAxisN : {x : Plane | 0 < x.1} ∈ 𝓝 p :=
+      (isOpen_lt continuous_const continuous_fst).mem_nhds hAxis
+    exact inter_mem hAxisN hSide
   obtain ⟨e', ε, hε, hpE', hNE, hEB, hEE⟩ := restrict_chart_to_square e hpE he0 hN
   have he' (x : Plane) : e' x = (σ * (q x - c), diskRadiusSq x - L ^ 2) := by
     rw [hEE, he, hRad]
@@ -299,7 +301,8 @@ private theorem centered_regular_level_chart {q : Scalar} {p : Plane}
     apply hReg
     apply ContinuousLinearMap.ext
     intro x
-    rw [derivative_coordinate, h.1, h.2, zero_mul, zero_mul, zero_add, ContinuousLinearMap.zero_apply]
+    rw [derivative_coordinate, h.1, h.2]
+    simp
   have ⟨hf, hf', hg, hg'⟩ := projection_partials p
   rcases hPartial with h | h
   · have hd : first q p * second Prod.snd p - second q p * first Prod.snd p ≠ 0 := by simpa only [hg, hg', mul_zero, mul_one, sub_zero] using h
@@ -337,9 +340,12 @@ theorem local_sides_at_level_interior
   let q := angularMomentumSq U
   have hc : q p = c := (connectedComponentIn_subset _ _ hpK).2
   obtain ⟨e, hp, hp0, he⟩ := centered_regular_level_chart hq hReg
-  have hI : IsOpen (areaHalfDiskInterior L) :=
-    (isOpen_lt continuous_const continuous_fst).inter
-      (isOpen_lt (by unfold diskRadiusSq; fun_prop : Continuous diskRadiusSq) continuous_const)
+  have hI : IsOpen (areaHalfDiskInterior L) := by
+    have hEq : areaHalfDiskInterior L =
+        {p : Plane | (0 : ℝ) < p.1} ∩ {p : Plane | 2 * p.1 + p.2 ^ 2 < L ^ 2} := rfl
+    rw [hEq]
+    exact (isOpen_lt continuous_const continuous_fst).inter
+      (isOpen_lt (by fun_prop : Continuous fun p : Plane ↦ 2 * p.1 + p.2 ^ 2) continuous_const)
   obtain ⟨e', ε, hε, hp', hN, hT, hE⟩ := restrict_chart_to_square e hp hp0 (hI.mem_nhds hpI)
   have hVert := level_component_of_vertical_fiber (I := Ioo (-ε) ε) e' hp' (by rw [hE, hp0]) hpK hT hε
     (convex_Ioo _ _) ⟨neg_lt_zero.mpr hε, hε⟩ subset_rfl (fun _ hx ↦ (hN hx).1)

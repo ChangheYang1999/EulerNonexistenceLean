@@ -94,7 +94,8 @@ private theorem partials_eq_on_positive {F G : Scalar}
     (h : ∀ p, 0 < p.1 → F p = G p) (p : Plane) (hp : 0 < p.1) :
     first F p = first G p ∧ second F p = second G p := by
   have he : F =ᶠ[𝓝 p] G := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hp] with x hx
+    have hOpen : IsOpen {x : Plane | 0 < x.1} := isOpen_lt continuous_const continuous_fst
+    filter_upwards [hOpen.mem_nhds hp] with x hx
     exact h x hx
   exact ⟨congrArg (fun L : Plane →L[ℝ] ℝ => L (1,0)) he.fderiv_eq,
     congrArg (fun L : Plane →L[ℝ] ℝ => L (0,1)) he.fderiv_eq⟩

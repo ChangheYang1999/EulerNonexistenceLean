@@ -28,7 +28,7 @@ theorem continuous_extendPath {U : ℝ} (hU : 0 ≤ U) (p : Paths R U) :
 private noncomputable def primitivePath {U : ℝ} (hU : 0 ≤ U) (p : Paths R U) : Paths R U :=
   ⟨fun t => ∫ v in 0..(t : ℝ), extendPath hU p v,
     (intervalIntegral.continuous_primitive
-      (fun a b => (continuous_extendPath hU p).intervalIntegrable a b) 0).comp continuous_subtype_val⟩
+      (fun a b => (continuous_extendPath hU p).intervalIntegrable a b) 0).comp continuous_subtypeVal⟩
 
 /-- Integration from zero is a bounded linear operator on vector-valued paths. -/
 noncomputable def integratePath {U : ℝ} (hU : 0 ≤ U) : PathEnd R U :=
@@ -60,7 +60,7 @@ omit [CompleteSpace R] in
 /-- Exponential multiplication is a linear map on every compact path window. -/
 noncomputable def exponentialWeight {U : ℝ} (α : ℝ) : PathEnd R U :=
   let rate : C(Icc (0 : ℝ) U,ℝ) := ⟨fun t => Real.exp (α*t),
-    Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)⟩
+    Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)⟩
   let scale : C(ℝ,R →L[ℝ] R) := ⟨ContinuousLinearMap.lsmul ℝ ℝ,
     (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] R →L[ℝ] R).continuous⟩
   pathOperator (T := Icc (0 : ℝ) U) (E := R) (F := R) (scale.comp rate)
@@ -120,9 +120,9 @@ theorem weighted_variation_operator_bound {U : ℝ} (hU : 0 ≤ U) {α K : ℝ} 
   let primitive := fun v => (K*‖q‖/α)*Kt v
   have hPrimitive (v : ℝ) : HasDerivAt primitive ((K*‖q‖)*Kt v) v := by
     have hh := (((((hasDerivAt_id v).sub_const (t : ℝ)).const_mul α).exp).const_mul (K*‖q‖/α))
-    convert hh using 1
+    refine hh.congr_deriv ?_
+    dsimp [Kt]
     field_simp [ne_of_gt hα]
-    rfl
   have hEval := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (a := 0) (b := (t : ℝ)) (fun v _ => hPrimitive v) (hCb.intervalIntegrable 0 t)
   rw [hI]
@@ -169,7 +169,7 @@ theorem actual_flow_path_contDiff {g : R → R} {Φ : R → ℝ → R} {K : ℝ�
   let S : Paths R U → Paths R U := fun p => Cg.comp p
   let H : Paths R U → Paths R U := fun p => p-W (V (S (A p)))
   let P (x : R) : Paths R U := ⟨fun t => Φ x t,
-    (continuous_iff_continuousAt.mpr fun v => (hD x v).continuousAt).comp continuous_subtype_val⟩
+    (continuous_iff_continuousAt.mpr fun v => (hD x v).continuousAt).comp continuous_subtypeVal⟩
   have hP : Continuous P := by
     let K₁ : ℝ≥0 := ⟨Real.exp ((K : ℝ)*U),(Real.exp_pos _).le⟩
     apply (show LipschitzWith K₁ P from LipschitzWith.of_dist_le_mul (fun x y => ?_)).continuous
@@ -229,7 +229,7 @@ theorem actual_flow_path_contDiff {g : R → R} {Φ : R → ℝ → R} {K : ℝ�
     exact hreg.contDiffAt.to_localInverse hFull hn₀
   have hLocal : (fun y => Q (W (constMap y))) =ᶠ[𝓝 x] (fun y => W (P y)) := by
     have heq : ∀ᶠ u in 𝓝 p, Q (H u) = u :=
-      (hreg.contDiffAt.hasStrictFDerivAt' hFull hn₀).eventually_left_inverse
+      (hreg.contDiffAt.hasStrictFDerivAt hFull hn₀).eventually_left_inverse
     have hCont : ContinuousAt (fun y => W (P y)) x := W.continuous.continuousAt.comp hP.continuousAt
     filter_upwards [hCont.tendsto.eventually heq] with y hy
     exact (hAct y) ▸ hy

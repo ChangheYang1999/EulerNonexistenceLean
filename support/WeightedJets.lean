@@ -21,8 +21,10 @@ theorem snd_iterated_norm_le {g : ℝ → ℝ} {i : ℕ} {p : ℝ × ℝ}
     (iteratedFDeriv ℝ i g (L p)) (fun _ => L)
   refine hcomp.trans ?_
   have hL : ‖L‖ ≤ 1 := ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ
-  refine (mul_le_mul_of_nonneg_left (Finset.prod_le_one (fun _ _ => norm_nonneg L)
-    (fun _ _ => hL)) (norm_nonneg _)).trans_eq (mul_one _)
+  refine (mul_le_mul_of_nonneg_left (by
+    rw [Finset.prod_const]
+    exact pow_le_one₀ (norm_nonneg L) hL)
+    (norm_nonneg _)).trans_eq (mul_one _)
 
 private theorem compose_derivative_on_open {P : (ℝ × ℝ) → (ℝ × ℝ)} {w : (ℝ × ℝ) → ℝ}
     {x : ℝ × ℝ} {U V : Set (ℝ × ℝ)} (hU : IsOpen U) (hV : IsOpen V)
@@ -81,13 +83,13 @@ theorem weighted_pullback_derivative_envelope
   have hG : ContDiff ℝ 3 g := ((Real.contDiff_exp.comp hL).pow n)
   have hV : ContDiff ℝ 3 v := hG.comp contDiff_snd
   obtain ⟨V, hVopen, hxV, hwVi⟩ := hw.contDiffOn' (m := 3) le_rfl (by simp)
-  have hwV : ContDiffOn ℝ 3 w V := by simpa using hwVi
+  have hwV : ContDiffOn ℝ 3 w V := hwVi.mono fun _ hy => ⟨Or.inr trivial, hy⟩
   let U := P ⁻¹' V
   have hUopen : IsOpen U := hVopen.preimage hP.continuous
   have hxU : x ∈ U := hxV
   have hMaps : MapsTo P U V := fun _ h => h
   have hZpow (i : ℕ) : Z ^ i = A ^ i * Real.exp ((i : ℝ) * D * u) := by
-    simp only [Z, mul_pow, ← Real.exp_nat_mul, mul_assoc]
+    simp only [Z, mul_pow, ← Real.exp_natCast_mul, mul_assoc]
   have hWbound (i : ℕ) (hi : i ≤ 3) : ‖iteratedFDeriv ℝ i W x‖ ≤ 6 * J * Z ^ 3 := by
     have hcmp := compose_derivative_on_open hUopen hVopen hxU hMaps hP hwV hi
       (C := J) (D := Z) (fun j hj => Finset.single_le_sum (f := fun j => ‖iteratedFDeriv ℝ j w (P x)‖)
@@ -95,7 +97,7 @@ theorem weighted_pullback_derivative_envelope
       (fun j hj hj' => (hPJets j hj (hj'.trans hi)).trans_eq (hZpow j).symm)
     have hf : ((i.factorial : ℕ) : ℝ) ≤ 6 := by
       exact_mod_cast (Nat.factorial_le hi : i.factorial ≤ 6)
-    exact hcmp.trans (by gcongr; exact hZ)
+    exact hcmp.trans (by gcongr)
   have hVbound (i : ℕ) (hi : i ≤ 3) : ‖iteratedFDeriv ℝ i v x‖ ≤ 6 * E * Z ^ 3 * T ^ 3 := by
     have hi' : (i : WithTop ℕ∞) ≤ 3 := by exact_mod_cast hi
     have h1 := snd_iterated_norm_le (p := x) (hG.of_le hi')

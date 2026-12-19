@@ -151,16 +151,18 @@ private lemma quadratic_at_max {f f₁ f₂ : ℝ → ℝ} {x e d : ℝ}
     f₁ x = -(2 * e * x) ∧ f₂ x ≤ -(2 * e) := by
   let test := fun r => f r + e * (r ^ 2 + d)
   have htest (r : ℝ) : HasDerivAt test (f₁ r + 2 * e * r) r := by
-    have hp := (((hasDerivAt_id r).pow 2).add_const d).const_mul e
-    convert (h₁ r).add hp using 1
-    simp only [id_eq]
-    ring
+    have hp : HasDerivAt (fun r => e * (r ^ 2 + d)) (2 * e * r) r := by
+      convert (((hasDerivAt_pow 2 r).add_const d).const_mul e) using 1
+      ring
+    exact (h₁ r).add hp
   have heq : deriv test = fun r => f₁ r + 2 * e * r :=
     funext fun r => (htest r).deriv
-  have hd := (h₂ x).add ((hasDerivAt_id x).const_mul (2 * e))
+  have hlin : HasDerivAt (fun r => 2 * e * r) (2 * e) x := by
+    simpa using (hasDerivAt_id x).const_mul (2 * e)
+  have hd : HasDerivAt (fun r => f₁ r + 2 * e * r) (f₂ x + 2 * e) x := (h₂ x).add hlin
   have hd' : deriv (deriv test) x = f₂ x + 2 * e := by
     rw [heq]
-    simpa using hd.deriv
+    exact hd.deriv
   have hh : Continuous test := continuous_iff_continuousAt.2 fun r => (htest r).continuousAt
   have hfirst := hmax.hasDerivAt_eq_zero (htest x)
   have hsecond := local_max_second_derivative hmax hh
@@ -314,7 +316,7 @@ theorem decaying_harmonic_profile_zero {psi : Scalar}
     intro q hq
     unfold axisymmetricLaplacian
     rw [hf₁, hf₂]
-    simp only [first, second, fderiv_neg, ContinuousLinearMap.neg_apply, Pi.neg_apply] at ⊢
+    simp only [first, second, fderiv_neg, FunLike.coe_neg, Pi.neg_apply] at ⊢
     change -first (first psi) q + 3 / q.1 * -first psi q -
       second (second psi) q = 0
     have he := hharm q hq

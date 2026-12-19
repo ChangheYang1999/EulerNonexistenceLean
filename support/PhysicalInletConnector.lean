@@ -228,7 +228,9 @@ theorem physical_tapered_inlet_correction_C3_factorial
           (fun s hs => (inlet_taper_smooth_and_values hti).2.1 s hs.le) p.1
       exact hp0.trans hp0'.symm
     · have htJ := hIJ (hCollar ⟨le_of_not_gt ht0,ht⟩)
-      exact correctionChart_congr_nhds (a := a) (d := d) (hChart t htJ c hc)
+      have hcongr := correctionChart_congr_nhds (a := a) (d := d) (hChart t htJ c hc)
+      refine hcongr.trans (Eventually.of_forall fun q => ?_)
+      simp only [F', realCorrection, correctionOfChart, τ, h]
   obtain ⟨hReg,C,hC,hBound⟩ := tapered_inlet_correction_C3_factorial
     (f := f) (G := G) hti hiV hI hIJ hJ hJV hCollar hV hVOrd hK hr hD
     (fun c hc => (hDisk c hc).1) (fun c hc => (hDisk c hc).2) hf hnz hFlow

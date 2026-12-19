@@ -246,7 +246,7 @@ theorem lemma16_vacuum_continuation {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCap U
     ring
   let W_dom : Set Plane := areaHalfDiskInterior L
   have hW_open : IsOpen W_dom := by
-    change IsOpen {p : Plane | 0 < p.1 ∧ 2 * p.1 + p.2 ^ 2 < L ^ 2}
+    change IsOpen ({p : Plane | 0 < p.1} ∩ {p : Plane | 2 * p.1 + p.2 ^ 2 < L ^ 2})
     exact (isOpen_lt continuous_const continuous_fst).inter
       (isOpen_lt ((continuous_const.mul continuous_fst).add (continuous_snd.pow 2)) continuous_const)
   have hYW : Y (0, 0) ∈ W_dom := by
@@ -329,8 +329,8 @@ theorem lemma16_vacuum_continuation {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCap U
         simpa using (hasDerivAt_id (0 : ℝ)).const_mul (3 / 2 : ℝ)
       have h2 : DifferentiableAt ℝ (fun t => deriv (fun τ => Y (τ, 0)) t) 0 :=
         (hWall.deriv).differentiableAt
-      have hsm := h1.smul h2.hasDerivAt
-      simpa using hsm
+      have hsm := h1.fun_smul h2.hasDerivAt
+      exact hsm.congr_deriv (by simp)
     have hInv_eq : (fun y => W (0, y)) =ᶠ[𝓝 0]
         fun y => ((3 / 2 : ℝ) * y) • deriv (fun t => Y (t, 0)) y := by
       rw [hLineW]; exact hInv
@@ -382,7 +382,7 @@ theorem lemma16_vacuum_continuation {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCap U
     have hL_coe : (L_eq : Plane →L[ℝ] Plane) = fderiv ℝ X_flat (0, 0) := rfl
     have hX_str : HasStrictFDerivAt X_flat (L_eq : Plane →L[ℝ] Plane) (0, 0) := by
       rw [hL_coe]
-      exact hXA.contDiffAt.hasStrictFDerivAt (n := 1) (by decide)
+      exact hXA.hasStrictFDerivAt
     let fEquiv := hX_str.localInverse X_flat L_eq (0, 0)
     have hInv_at := hX_str.to_localInverse
     have hInv_cont : ContinuousAt fEquiv (X_flat (0, 0)) := hInv_at.continuousAt
@@ -429,7 +429,7 @@ theorem lemma16_vacuum_continuation {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCap U
   obtain ⟨v, hv₀, hvA, hvZ⟩ := analytic_stationary_half_arc_in_flattened_wall
     hU_flat hV_flat hU₀ (hIntro ▸ hE_rot) (hAgree.mono fun p hp => congrArg E_rot hp) hSmoothZeroes
   have hvZ' : ∀ᶠ x in 𝓝[>] (0 : ℝ), W (x, v x) = 0 := hvZ.mono fun x hx => by
-    apply E_rot.injective; simpa only [map_zero] using hx
+    apply E_rot.injective; rw [map_zero]; exact hx
   let φ : ℝ → Plane := fun x => H_flat (x, v x)
   have hφ_cont : ContinuousAt φ 0 := by
     have hV_cont : ContinuousAt (fun x : ℝ => (x, v x)) 0 :=
@@ -445,7 +445,8 @@ theorem lemma16_vacuum_continuation {U Ω Ψ : Scalar} {L : ℝ} {E : EulerCap U
     have hSnd : HasFDerivAt (fun p : Plane => (H_flat p).2)
         ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (wallSwap : Plane →L[ℝ] Plane)) (0, v 0) :=
       (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp _ hH_hd
-    simpa [φ] using hSnd.comp_hasDerivAt 0 hV_hd
+    have hres := (hSnd.comp_hasDerivAt 0 hV_hd).congr_deriv (show ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (wallSwap : Plane →L[ℝ] Plane)) (1, deriv v 0) = 1 from rfl)
+    exact hres
   have hφ_pos : ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < (φ x).2 := by
     have hLim := (hφ_deriv.tendsto_slope_zero).mono_left
       (nhdsWithin_mono _ (fun x hx => ne_of_gt hx) : 𝓝[>] (0 : ℝ) ≤ 𝓝[≠] 0)
@@ -681,9 +682,9 @@ theorem proposition11_local_min : Prop11LocalMinStatement := by
         have hqU_cont : Continuous qU :=
           Continuous.subtype_mk ((cc.chart.geom.q_smooth.continuousOn.mono
             (fun t ht => cc.chart.hI_star_sub (cc.hI_sub ht))).comp_continuous
-            continuous_subtype_val fun t => t.2) _
+            continuous_subtypeVal fun t => t.2) _
         have hsU_cont : Continuous sU :=
-          (continuousOn_iff_continuous_restrict.mp cc.chart.geom.s_coord_cont)
+          (continuousOn_iff_continuous_domRestrict.mp cc.chart.geom.s_coord_cont)
         have hComp_eq : sU ∘ qU = (Subtype.val : cc.I → ℝ) := by
           funext t
           exact cc.chart.geom.s_coord_q t.1 (cc.chart.hI_star_sub (cc.hI_sub t.2))

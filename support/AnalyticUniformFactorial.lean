@@ -62,7 +62,7 @@ theorem exists_uniform_factorial {f : E → F} {x : E} (hf : AnalyticAt 𝕜 f x
     calc
       _ ≤ (∑' s : Σ l : ℕ, {s : Finset (Fin (n+l)) // s.card = l},
           ‖p (n+s.1)‖₊ * ‖z-x‖₊^s.1) * d^n :=
-        mul_le_mul' (p.nnnorm_changeOrigin_le n (hsmall.trans_le h.r_le)) le_rfl
+        mul_le_mul' (p.nnNorm_changeOrigin_le n (hsmall.trans_le h.r_le)) le_rfl
       _ ≤ ∑' s, T n s := by
         rw [← NNReal.tsum_mul_right]
         apply Summable.tsum_le_tsum
@@ -77,7 +77,7 @@ theorem exists_uniform_factorial {f : E → F} {x : E} (hf : AnalyticAt 𝕜 f x
   have hCoeffR' : ‖p.changeOrigin (z-x) n‖ ≤ (M:ℝ) * (d:ℝ)⁻¹^n := by
     rw [inv_pow, ← div_eq_mul_inv]
     exact (le_div_iff₀ hDr).mpr hCoeffR
-  have h' := h.changeOrigin (y := z-x) (by simpa only [Metric.mem_eball, edist_eq_enorm_sub,
+  have h' := h.changeOrigin (y := z-x) (by simpa only [Metric.mem_eball, eDist_eq_eNorm_sub,
     sub_zero] using hsmall)
   rw [add_sub_cancel] at h'
   exact (norm_of_symmetric_sum_bound h' n).trans

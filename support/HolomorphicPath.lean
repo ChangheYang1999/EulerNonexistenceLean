@@ -19,7 +19,7 @@ variable {K E : Type*} [TopologicalSpace K] [CompactSpace K]
   [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 private def pointwiseMultilinear {n : ℕ} (p : E [×n]→L[ℂ] E) :
-    MultilinearMap ℂ (fun _ : Fin n => C(K,E)) C(K,E) where
+    MultilinearMap (RingHom.id ℂ) (fun _ : Fin n => C(K,E)) C(K,E) where
   toFun u := ⟨fun t => p (fun i => u i t), p.cont.comp (continuous_pi fun i => (u i).continuous)⟩
   map_update_add' u i x y := by
     classical
@@ -33,7 +33,7 @@ private def pointwiseMultilinear {n : ℕ} (p : E [×n]→L[ℂ] E) :
       · simp [Function.update_of_ne hj]
     change p (fun j => Function.update u i (x + y) j t) =
       p (fun j => Function.update u i x j t) + p (fun j => Function.update u i y j t)
-    simp only [he, ContinuousMap.add_apply, p.map_update_add]
+    simp only [he, add_apply, p.map_update_add]
   map_update_smul' u i c x := by
     classical
     ext t
@@ -46,7 +46,7 @@ private def pointwiseMultilinear {n : ℕ} (p : E [×n]→L[ℂ] E) :
       · simp [Function.update_of_ne hj]
     change p (fun j => Function.update u i (c • x) j t) =
       c • p (fun j => Function.update u i x j t)
-    simp only [he, ContinuousMap.smul_apply, p.map_update_smul]
+    simp only [he, smul_apply, p.map_update_smul]
 
 private theorem pointwiseMultilinear_bound {n : ℕ} (p : E [×n]→L[ℂ] E)
     (u : Fin n → C(K,E)) : ‖pointwiseMultilinear p u‖ ≤ ‖p‖ * ∏ i, ‖u i‖ := by
@@ -100,14 +100,14 @@ theorem hasFPowerSeriesOnBall_superposition {B : E → E} {p : FormalMultilinear
   intro u hu
   let c := ContinuousMap.const K x
   have hu' : (‖u‖₊ : ℝ≥0∞) < r := by
-    simpa only [mem_eball, edist_zero_right, enorm_eq_nnnorm] using hu
+    simpa only [mem_eball, edist_zero_right, eNorm_eq_nnNorm] using hu
   have ht (t : K) : u t ∈ Metric.eball (0 : E) r := by
-    rw [mem_eball, edist_zero_right, enorm_eq_nnnorm]
+    rw [mem_eball, edist_zero_right, eNorm_eq_nnNorm]
     exact lt_of_le_of_lt (ENNReal.coe_le_coe.mpr (by exact_mod_cast u.norm_coe_le_norm t)) hu'
   have hcomp : Continuous (B ∘ (c + u : C(K,E))) := by
     apply hB.continuousOn.comp_continuous (c + u).continuous
     intro t
-    simpa [c, Metric.mem_eball, edist_eq_enorm_sub, add_sub_cancel_left] using ht t
+    simpa [c, Metric.mem_eball, eDist_eq_eNorm_sub, add_sub_cancel_left] using ht t
   have hs : Summable (fun n : ℕ => (pathSeries p) n fun _ : Fin n => u) := by
     refine (p.summable_norm_mul_pow (hu'.trans_le hB.r_le)).of_norm_bounded (fun n => ?_)
     exact ((pointwiseCLM (K := K) (p n)).le_opNorm (fun _ : Fin n => u)).trans (by

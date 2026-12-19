@@ -38,7 +38,7 @@ private noncomputable def volterraValue {T : ℝ} (hT : 0 ≤ T)
   ⟨fun t => ∫ s in 0..(t : ℝ), extendPath hT K s * extendPath hT A s,
     (intervalIntegral.continuous_primitive
       ((continuous_extendPath hT K).mul (continuous_extendPath hT A)).intervalIntegrable 0).comp
-        continuous_subtype_val⟩
+        continuous_subtypeVal⟩
 
 omit [CompleteSpace R] in
 private theorem volterraValue_bound {T : ℝ} (hT : 0 ≤ T) (A K : CoefficientPath R T) :
@@ -138,7 +138,7 @@ theorem short_solution_solves_ode {T : ℝ} (hT : 0 ≤ T)
       K t = x + ∫ v in 0..t, K v * extendPath hT A v := by
     have h := congrArg (fun q : CoefficientPath R T => q ⟨t, ht⟩)
       (short_solution_integral_equation hT hShort x)
-    simpa only [K, extendPath_apply_of_mem hT _ ht, ContinuousMap.add_apply,
+    simpa only [K, extendPath_apply_of_mem hT _ ht, add_apply,
       ContinuousMap.const_apply, volterra_apply] using h
   refine ⟨by simpa using hEq 0 ⟨le_rfl, hT⟩, ?_⟩
   intro t ht
@@ -200,7 +200,7 @@ theorem short_solution_unique {T : ℝ} (hT : 0 ≤ T)
         (Icc_mem_nhds hv.1 (hv.2.trans_le t.2.2)))
       (hCont.intervalIntegrable 0 t)
     rw [hInit, extendPath_apply_of_mem hT _ t.2] at h
-    rw [ContinuousMap.add_apply, ContinuousMap.const_apply, volterra_apply, h]
+    rw [add_apply, ContinuousMap.const_apply, volterra_apply, h]
     abel
   let B := 1 - volterra (R := R) hT A
   have hVal : B K = ContinuousMap.const _ x := by

@@ -46,7 +46,7 @@ private theorem jet_L2_le_H2 {l r : Plane} {f : Scalar} (hf : ClassicalH2 l r f)
   have hBound : ‖A‖ ≤ H2 l r f := by
     rw [← Real.sqrt_sq (norm_nonneg A), hNorm, H2, scalarH2Squared]
     apply Real.sqrt_le_sqrt
-    apply integral_mono (hSq J) (integrable_finset_sum Finset.univ (fun i _ => hSq i))
+    apply integral_mono (hSq J) (integrable_finsetSum Finset.univ (fun i _ => hSq i))
     exact fun p => Finset.single_le_sum (fun i _ => sq_nonneg (jet i f p)) (Finset.mem_univ J)
   have hb := ENNReal.ofReal_le_ofReal hBound
   rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top A), eLpNorm_congr_ae hmem.coeFn_toLp] at hb
@@ -165,8 +165,10 @@ theorem normalMean_classicalH2_at_inset {b₀ left right σ : ℝ} {w : Scalar}
       (hMapOpen ht hp) (by exact_mod_cast hi)
     rw [iteratedFDerivWithin_of_isOpen _ hOpen' (hMapOpen ht hp),
       iteratedFDerivWithin_of_isOpen _ hOpen (hMapOpen ht hp)] at hComp
-    simpa only [F, Q, ← hComp, smul_eq_mul] using
-      (iteratedFDeriv_const_smul_apply (a := t ^ n) h₁)
+    have hF_eq : (fun x => F x t) = t ^ n • (w ∘ dilation t) := by
+      funext x
+      simp [F, smul_eq_mul]
+    rw [hF_eq, iteratedFDeriv_const_smul_apply h₁, hComp]
   have hQ (i : ℕ) (hi : i ≤ 2) : ContinuousOn (Function.uncurry (Q i)) (K ×ˢ J) := by
     let X : Plane × ℝ → Plane := fun z => dilation z.2 z.1
     have hX : Continuous X := (dilation_continuous.comp continuous_snd).clm_apply continuous_fst
@@ -190,8 +192,9 @@ theorem normalMean_classicalH2_at_inset {b₀ left right σ : ℝ} {w : Scalar}
       AEStronglyMeasurable (fun t => iteratedFDeriv ℝ i (F · t) p) μ := by
     apply AEStronglyMeasurable.congr (g := fun t => iteratedFDeriv ℝ i (F · t) p)
       (f := Q i p)
-    · have hCt : ContinuousOn (Q i p) J := (hQ i hi).comp
-        (continuous_const.prodMk continuous_id).continuousOn (fun t ht => ⟨hSub hp,ht⟩)
+    · have hCt : ContinuousOn (Q i p) J := ContinuousOn.comp (g := Function.uncurry (Q i))
+        (f := fun t : ℝ => (p, t)) (hQ i hi) (continuous_const.prodMk continuous_id).continuousOn
+        (fun t ht => ⟨hSub hp, ht⟩)
       exact hCt.aestronglyMeasurable measurableSet_Icc
     · exact hJ.mono fun t ht => (hId i hi p hp t ht).symm
   have hMain := (EulerNonexistence.DominatedSmoothIntegral.parameter_integral_contDiffOn
@@ -261,8 +264,8 @@ theorem rawNormal_normalMean {b₀ left right σ : ℝ} {w : Scalar}
         exact hd'.congr_deriv hEq
       have hLin : HasDerivAt (fun y : ℝ => θ * y) θ b := by
         simpa using (hasDerivAt_id b).const_mul θ
-      convert ((he.scomp b hLin).const_mul (θ ^ n)) using 1
-      simp [G, pow_succ, mul_assoc, mul_left_comm]
+      refine ((he.scomp b hLin).const_mul (θ ^ n)).congr_deriv ?_
+      simp [G, pow_succ, smul_eq_mul, mul_assoc]
     have hInt := EulerNonexistence.CharacteristicBootstrap.finite_time_parameter_derivative
       hb zero_le_one (hc n) (hc (n+1)) hd
     rw [rawNormal, iteratedDeriv_succ]

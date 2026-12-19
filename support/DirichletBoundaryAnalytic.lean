@@ -288,7 +288,7 @@ theorem schrodinger_analytic_across_flat_edge
   have ha'b'₂ : a'.2 < b'.2 := by change 0+0 < d-d/2; linarith
   have ha'₂ : a'.2 = a.2 := by simp [a',a,Prod.add_def]
   obtain ⟨Q,hQ,B,hB,hTan⟩ := schrodinger_tangential_H2_factorial hu' hV' hg'
-    (show 0 < d/2 by positivity) ha'b'₁ (by simpa only [ha'₂] using ha'b'₂)
+    (show 0 < d/2 by positivity) ha'b'₁ (show a.2 < b.2 - d/2 by change 0 < d - d/2; linarith)
     hl hr hP hA hTraceBox hEqBox
     (fun n p hp => by simpa only [mixed_zero,Nat.add_zero] using hBound n 0 p hp)
   have hSub : Icc a' b' ⊆ Icc a b := by

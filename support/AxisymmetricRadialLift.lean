@@ -93,9 +93,7 @@ theorem hasFDerivAt_radial_norm {y : E} (hy : y ≠ 0) :
   simp only [Real.sqrt_sq_eq_abs, abs_of_nonneg (norm_nonneg _)] at hD
   have hC : (1 / (2 * ‖y‖)) * 2 = ‖y‖⁻¹ := by field_simp
   convert hD using 1
-  ext v
-  simp only [ContinuousLinearMap.smul_apply, smul_eq_mul,two_nsmul,ContinuousLinearMap.add_apply]
-  linear_combination -((innerSL ℝ y) v)*hC
+  rw [← Nat.cast_smul_eq_nsmul ℝ 2, smul_smul, Nat.cast_ofNat, hC]
 
 @[simp] theorem real_inner_multiplication (a b : ℝ) : inner ℝ a b = a*b := by
   change b*a = a*b
@@ -119,23 +117,22 @@ theorem lift_hasFDerivAt {u a : Scalar} (hu : Differentiable ℝ u)
         fderiv ℝ u (cylindrical q) (cylindrical q'-cylindrical q) =
           innerSL ℝ (gradientVector u a q) (q'-q) := by
       rw [profile_fderiv_apply,ha]
-      simp [gradientVector,hq,cylindrical]
+      simp [gradientVector,hq,cylindrical,mul_comm]
     apply HasFDerivAt.of_isLittleO
     simpa only [Function.comp_def,lift,hEval] using h.trans_isBigO hO
   · have hn := (hasFDerivAt_radial_norm hq).comp q (WithLp.fstL 2 ℝ E ℝ).hasFDerivAt
     have hR := hn.prodMk (WithLp.sndL 2 ℝ E ℝ).hasFDerivAt
     have h := (hu (cylindrical q)).hasFDerivAt.comp q hR
-    convert h using 1
+    apply HasFDerivAt.congr_fderiv h
     ext v
     rw [ContinuousLinearMap.comp_apply,profile_fderiv_apply,ha]
     have hNorm : ‖q.fst‖ ≠ 0 := norm_ne_zero_iff.mpr hq
     simp only [gradientVector,innerSL_apply_apply,WithLp.prod_inner_apply,
       real_inner_smul_left,real_inner_multiplication,ContinuousLinearMap.prod_apply,
-      ContinuousLinearMap.comp_apply,ContinuousLinearMap.smul_apply,WithLp.fstL_apply,
-      WithLp.sndL_apply,cylindrical,smul_eq_mul]
-    change a (‖q.fst‖,q.snd)*inner ℝ q.fst v.fst +
+      ContinuousLinearMap.comp_apply,WithLp.fstL_apply,WithLp.sndL_apply,cylindrical]
+    change ‖q.fst‖*a (‖q.fst‖,q.snd)*(‖q.fst‖⁻¹*inner ℝ q.fst v.fst) +
         second u (‖q.fst‖,q.snd)*v.snd =
-      ‖q.fst‖*a (‖q.fst‖,q.snd)*(‖q.fst‖⁻¹*inner ℝ q.fst v.fst) +
+      a (‖q.fst‖,q.snd)*inner ℝ q.fst v.fst +
         second u (‖q.fst‖,q.snd)*v.snd
     field_simp
 

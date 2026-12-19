@@ -14,9 +14,9 @@ open EulerNonexistence.SmoothActualVectorFlow
 noncomputable section
 
 private def columnMap : Plane × Plane →L[ℝ] End :=
-  ((ContinuousLinearMap.smulRightL ℝ Plane Plane (ContinuousLinearMap.fst ℝ ℝ ℝ)).comp
+  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ Plane Plane (ContinuousLinearMap.fst ℝ ℝ ℝ)).comp
     (ContinuousLinearMap.fst ℝ Plane Plane)) +
-  ((ContinuousLinearMap.smulRightL ℝ Plane Plane (ContinuousLinearMap.snd ℝ ℝ ℝ)).comp
+  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ Plane Plane (ContinuousLinearMap.snd ℝ ℝ ℝ)).comp
     (ContinuousLinearMap.snd ℝ Plane Plane))
 
 private theorem columnMap_read (A : End) : columnMap (A xBasis, A zBasis) = A := by
@@ -54,6 +54,7 @@ private theorem spatial_continuous_on_positive_window
   have hC : Continuous (fun p : Plane × ℝ ↦ columnMap (G xBasis p, G zBasis p)) :=
     columnMap.continuous.comp ((hG xBasis).prodMk (hG zBasis))
   refine hC.continuousOn.congr (fun p hp ↦ ?_)
+  dsimp only
   rw [hColumn p hp, hColumn p hp, columnMap_read]
 
 /-- The actual spatial flow derivative is continuous jointly in the initial point and time.
@@ -73,9 +74,8 @@ theorem actual_spatial_derivative_joint_continuous
     spatial_continuous_on_positive_window hT hg hLip h0 hODE
   let Ψ := fun x u ↦ Φ x (-u)
   have hΨ0 (x : Plane) : Ψ x 0 = x := by simp [Ψ, h0]
-  have hΨD (x : Plane) (t : ℝ) : HasDerivAt (Ψ x) ((-g) (Ψ x t)) t := by
-    simpa only [Ψ, Pi.neg_apply, Function.comp_apply, id_eq, neg_smul, one_smul] using
-      (hODE x (-t)).scomp t ((hasDerivAt_id t).neg)
+  have hΨD (x : Plane) (t : ℝ) : HasDerivAt (Ψ x) ((-g) (Ψ x t)) t :=
+    ((hODE x (-t)).scomp t (hasDerivAt_neg t)).congr_deriv (by simp [Ψ])
   have hc := spatial_continuous_on_positive_window hT hg.neg hLip.neg hΨ0 hΨD
   let Q := fun p : Plane × ℝ ↦ (p.1, -p.2)
   have hQ : Continuous Q := continuous_fst.prodMk continuous_snd.neg
@@ -116,7 +116,7 @@ theorem actual_joint_flow_contDiff
     ((ContinuousLinearMap.compL ℝ (Plane × ℝ) Plane Plane).flip L).continuous.comp
       (actual_spatial_derivative_joint_continuous hg hLip h0 hODE)
   have hC₂ : Continuous (fun p : Plane × ℝ ↦ R.smulRight (g (H p))) :=
-    (ContinuousLinearMap.smulRightL ℝ (Plane × ℝ) Plane R).continuous.comp
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Plane × ℝ) Plane R).continuous.comp
       (hg.continuous.comp hDiff.continuous)
   exact contDiff_one_iff_fderiv.mpr ⟨hDiff, hEq ▸ hC₁.add hC₂⟩
 
@@ -146,10 +146,10 @@ theorem exists_actual_flow_box
   have hJoint := actual_joint_flow_derivative_at_zero hLip hM h0 hODE p
   have hJoint' : HasFDerivAt (fun q : Plane × ℝ ↦ Φ q.1 q.2) _ (G 0) := hAtB.symm ▸ hJoint
   have hHD : HasFDerivAt H D 0 := by
-    convert hJoint'.comp (0 : Plane) hBranch using 1
+    refine (hJoint'.comp (0 : Plane) hBranch).congr_fderiv ?_
     apply ContinuousLinearMap.ext
     intro u
-    change u.1 • g p + u.2 • v = u.2 • v + u.1 • g p
+    change u.2 • v + u.1 • g p = u.1 • g p + u.2 • v
     exact add_comm _ _
   have hDX : D xBasis = g p := by
     change (1 : ℝ) • g p + (0 : ℝ) • v = g p
@@ -216,7 +216,7 @@ theorem exists_actual_flow_box_in_neighborhood
   have hD : Continuous (fun z : Plane ↦ (fderiv ℝ e z).det) :=
     ContinuousLinearMap.continuous_det.comp (hSmooth.continuous_fderiv one_ne_zero)
   have hJac : {z : Plane | 0 < (fderiv ℝ e z).det} ∈ 𝓝 (0 : Plane) :=
-    (isOpen_Ioi.preimage hD).mem_nhds hDet
+    (isOpen_Ioi (a := (0 : ℝ)) |>.preimage hD).mem_nhds hDet
   obtain ⟨r, hr, hAll⟩ := Metric.mem_nhds_iff.mp (inter_mem (inter_mem hSrc hInside) hJac)
   have hBox : Icc (-(r / 2)) (r / 2) ×ˢ Icc (-(r / 2)) (r / 2) ⊆ Metric.ball (0 : Plane) r := by
     intro q hq

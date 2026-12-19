@@ -28,7 +28,7 @@ private theorem transversalHits_finite (J : ClosedPair) (e : OpenPartialHomeomor
   let K := Icc (-b) b
   let g : K → ℂ := fun x ↦ f x
   letI : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
-  have hg : Continuous g := continuousOn_iff_continuous_restrict.mp hC
+  have hg : Continuous g := continuousOn_iff_continuous_domRestrict.mp hC
   have hPre : IsCompact (g ⁻¹' J.trace) := ((trace_isCompact J).isClosed.preimage hg).isCompact
   have hEq : Subtype.val '' (g ⁻¹' J.trace) = S := by
     ext x
@@ -37,9 +37,9 @@ private theorem transversalHits_finite (J : ClosedPair) (e : OpenPartialHomeomor
       exact ⟨s.2, hs⟩
     · intro hx
       exact ⟨⟨x, hx.1⟩, hx.2, rfl⟩
-  have hS : IsCompact S := hEq ▸ hPre.image continuous_subtype_val
+  have hS : IsCompact S := hEq ▸ hPre.image continuous_subtypeVal
   apply hS.finite
-  rw [isDiscrete_iff_forall_exists_isOpen]
+  rw [isDiscrete_iff_forall_mem_exists_isOpen]
   intro y hy
   obtain ⟨ε, hε, hJump⟩ := hNorm y hy.1 hy.2
   refine ⟨Ioo (y - ε) (y + ε), isOpen_Ioo, ?_⟩

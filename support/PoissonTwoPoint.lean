@@ -53,10 +53,8 @@ private theorem iteratedDeriv_line_two {f : E → ℝ} (hf : ContDiff ℝ 2 f) (
 private theorem quadratic_second (a b c : ℝ) :
     iteratedDeriv 2 (fun t : ℝ => a+b*t+c*t^2) 0 = 2*c := by
   have h₁ (t : ℝ) : HasDerivAt (fun s : ℝ => a+b*s+c*s^2) (b+2*c*t) t := by
-    convert ((hasDerivAt_const_mul (x := t) b).const_add a).add
-      (((hasDerivAt_id t).pow 2).const_mul c) using 1
-    simp
-    ring
+    exact (((hasDerivAt_const_mul (x := t) b).const_add a).add
+      (((hasDerivAt_id t).pow 2).const_mul c)).congr_deriv (by simp; ring)
   have h₂ : HasDerivAt (fun t : ℝ => b+2*c*t) (2*c) 0 :=
     (hasDerivAt_const_mul (x := (0 : ℝ)) (2*c)).const_add b
   rw [show (2 : ℕ) = 1+1 by decide,iteratedDeriv_succ,iteratedDeriv_one,
@@ -127,7 +125,7 @@ private theorem line_comparison {f : E → ℝ} (hf : ContDiff ℝ 2 f)
   have hA : ContDiff ℝ 2 A := (((hxDiff.sub hyDiff).sub hLDiff).sub hMDiff)
   have hPlus : ∀ᶠ t : ℝ in 𝓝 0, 0 < 1+t*σ := by
     have hCont : Continuous (fun t : ℝ => 1+t*σ) := by fun_prop
-    exact hCont.continuousAt.preimage_mem_nhds (Ioi_mem_nhds (by simp))
+    exact hCont.continuousAt.preimage_mem_nhds (Ioi_mem_nhds (by norm_num : (0 : ℝ) < 1 + 0 * σ))
   have he : auxiliary f c R L M ∘ path =ᶠ[𝓝 (0 : ℝ)] A := by
     filter_upwards [hPlus] with t ht
     have hScale : x+t•v-(y+t•Q v) = (1+t*σ)•w := by

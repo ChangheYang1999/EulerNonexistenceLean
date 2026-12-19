@@ -152,7 +152,7 @@ theorem ambient_stationary_half_patch_at_cap_root
     have hZero : (0 : ℝ) ∈ closure (Ioo 0 ε) := by rw [closure_Ioo (show (0 : ℝ) ≠ ε from hε.ne)]; exact ⟨le_rfl,hε.le⟩
     have hC := mem_closure_image hγC0 hZero
     rw [hγ₀] at hC
-    exact closure_mono (Set.image_subset_iff.mpr hγInside) hC
+    exact closure_mono (by rintro _ ⟨t, ht, rfl⟩; exact hγInside t ht) hC
   have hImage : γ '' I = M ∩ e.source := by
     ext x
     constructor
@@ -205,8 +205,8 @@ theorem ambient_stationary_half_patch_at_cap_root
     (hInverse _ (hL t (hIt t ht))).comp t (by unfold L; fun_prop)
   have hNonzero (t : ℝ) (ht : t ∈ I) : deriv γ t ≠ 0 := by
     intro hZero
-    have hL' : HasDerivAt (fun s : ℝ ↦ σ*s) σ t := by
-      simpa only [mul_one] using (hasDerivAt_id t).const_mul σ
+    have hL' := (hasDerivAt_id t).const_mul σ
+    simp only [id_eq, mul_one] at hL'
     have hEq : (fun p ↦ (e p).1) ∘ γ =ᶠ[𝓝 t] (fun s ↦ σ*s) :=
       Filter.mem_of_superset (Ioo_mem_nhds (hIt t ht).1 ht.2)
         (fun s hs ↦ congrArg Prod.fst (heγ s hs))

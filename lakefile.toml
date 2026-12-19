@@ -1,11 +1,12 @@
 name = "EulerNonexistence"
 version = "0.1.0"
 defaultTargets = ["NewProofMain"]
+allowNonModules = true
 
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "8a178386ffc0f5fef0b77738bb5449d50efeea95"
+rev = "v4.37.0"
 
 [[lean_lib]]
 name = "Support"
@@ -157,6 +158,7 @@ roots = [
   "ScalarFlowUpgrade",
   "ScalarPhaseDerivative",
   "ScaledSlowCutoff",
+  "Section1Defs",
   "SelectedCapLevels",
   "SimpleContourNormalization",
   "SmoothActualVectorFlow",
@@ -208,3 +210,8 @@ roots = [
   "Section3Analytic",
   "NewProofMain"
 ]
+
+[[lean_lib]]
+name = "Challenge"
+srcDir = "challenge"
+roots = ["Challenge"]

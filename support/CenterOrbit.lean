@@ -1,3 +1,4 @@
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -126,8 +127,8 @@ theorem normalContraction_hasDerivAt
     {rate gamma : ℝ → ℝ} (hc : Continuous (rate ∘ gamma)) (u : ℝ) :
     HasDerivAt (normalContraction rate gamma)
       (-rate (gamma u) * normalContraction rate gamma u) u := by
-  simpa [normalContraction, Function.comp_def, mul_comm] using
-    ((hc.integral_hasStrictDerivAt 0 u).hasDerivAt.neg).exp
+  exact (((hc.integral_hasStrictDerivAt 0 u).hasDerivAt.neg).exp).congr_deriv (by
+    simp only [normalContraction, Function.comp_def, Pi.neg_apply]; ring)
 
 /-- The contraction factor decays exponentially if the rate has a positive
 lower bound on the trapped trajectory. -/

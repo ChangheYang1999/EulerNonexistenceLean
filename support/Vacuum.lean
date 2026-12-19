@@ -129,9 +129,9 @@ theorem measure_level_nonzero_partial_eq_zero
     intro S
     let level := {z : ℝ | q (S, z) = c}
     have hcount : (Prod.mk S ⁻¹' {p | p ∈ D ∧ q p = c ∧ dz p ≠ 0}).Countable := by
-      apply (countable_setOf_isolated_right_within (s := level)).mono
+      apply (countable_setOfPred_isolated_right_within (s := level)).mono
       intro z hz
-      simp only [mem_preimage, mem_setOf_eq] at hz
+      simp only [mem_preimage, mem_ofPred_eq] at hz
       refine ⟨hz.2.1, ?_⟩
       rw [← empty_mem_iff_bot]
       have hsub : level ∩ Ioi z ⊆ ({z} : Set ℝ)ᶜ :=
@@ -151,6 +151,7 @@ theorem source_ae_zero_on_level_of_vertical_derivative
     (hsource : ∀ p ∈ D, dz p = 0 → source p = 0) :
     ∀ᵐ p ∂((volume : Measure (ℝ × ℝ)).restrict D |>.restrict {p | q p = c}), source p = 0 := by
   have hnull := measure_level_nonzero_partial_eq_zero (D := D) (c := c) hq hdz hD hd
+  rw [← Measure.volume_eq_prod] at hnull
   have hae : ∀ᵐ p ∂(volume : Measure (ℝ × ℝ)), ¬(p ∈ D ∧ q p = c ∧ dz p ≠ 0) := by
     rw [ae_iff]
     simpa only [not_not] using hnull

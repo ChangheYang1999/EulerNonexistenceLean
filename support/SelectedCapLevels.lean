@@ -32,7 +32,8 @@ theorem cut_has_constant_actual_momentum
       q (F.flow x t) = q x := by
     have h := (convex_Icc t (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
       (f := fun s => q (F.flow x s)) (f' := fun _ => 0) (C := 0)
-      (fun s hs => (hDτ x hx s hs.2).hasDerivWithinAt) (fun _ _ => norm_zero.le)
+      (fun s (hs : s ∈ Icc t (0 : ℝ)) => (hDτ x hx s hs.2).hasDerivWithinAt)
+      (fun _ _ => norm_zero.le)
       ⟨le_rfl,ht⟩ ⟨ht,le_rfl⟩
     change ‖q (F.flow x 0)-q (F.flow x t)‖ ≤ 0*‖(0 : ℝ)-t‖ at h
     rw [F.at_zero,zero_mul] at h

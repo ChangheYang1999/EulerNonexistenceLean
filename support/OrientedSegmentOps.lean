@@ -64,8 +64,9 @@ def reparametrizedSegment (A : Segment) {l r : ℝ} (h : l < r) {θ θ' : ℝ �
   rate := fun t ↦ θ' t • A.rate (θ t)
   continuous := A.continuous.comp hθ hMap
   rate_continuous := by
-    simpa only [Complex.real_smul] using
+    have hmul : ContinuousOn (fun t ↦ (θ' t : ℂ) * A.rate (θ t)) (Icc l r) :=
       (Complex.continuous_ofReal.comp_continuousOn hθ').mul (A.rate_continuous.comp hθ hMap)
+    simpa only [Complex.real_smul] using hmul
   diff := fun t ht ↦ (A.diff (θ t) (hInt ht)).scomp t (hD t ht)
 
 /-- Reparametrizing onto the original interval in its orientation leaves the trace and
